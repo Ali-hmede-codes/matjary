@@ -154,16 +154,20 @@
 }
 .shop-options-values {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  /* A name and its price must not share one narrow row: squeezed on a phone the
+     name would break into one letter per line. Each tile stacks them, and the
+     minimum keeps a short whole word on one line at the narrowest phones. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr));
   gap: 7px;
 }
 .shop-options-values button {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
   min-width: 0;
-  min-height: 46px;
+  min-height: 52px;
   padding: 9px 12px;
   overflow-wrap: anywhere;
   border: 1px solid var(--line);
@@ -177,7 +181,7 @@
   text-align: start;
 }
 .shop-options-values button small {
-  flex-shrink: 0;
+  max-width: 100%;
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
