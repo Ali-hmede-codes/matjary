@@ -4,6 +4,7 @@ import type { Product, Store } from './api';
 import {
   CartRequestError,
   cartApi,
+  cartCurrencyConflict,
   cartErrorMessage,
   checkoutUrl,
   productCartLimit,
@@ -45,6 +46,31 @@ test('cart quantity limits honour stock, sell-out, and the global cap', () => {
   assert.equal(productCartLimit({ ...product, stockQuantity: 0 }), 0);
   assert.equal(productCartLimit({ ...product, stockQuantity: 3 }), 3);
   assert.equal(productCartLimit({ ...product, stockQuantity: 200 }), 99);
+});
+
+test('an empty cart lets its first line choose the currency', () => {
+  const line = {
+    id: 'line-1',
+    productId: product.id,
+    productName: product.name,
+    productSlug: product.slug,
+    quantity: 1,
+    unitPriceCents: '1250',
+    lineTotalCents: '1250',
+    notes: null,
+  };
+  assert.equal(cartCurrencyConflict(undefined, 'LBP'), false);
+  // No line added yet: the shop's LBP item may still open the cart.
+  assert.equal(cartCurrencyConflict(emptyCart, 'LBP'), false);
+  // A line in the cart's own currency never conflicts, whatever it costs.
+  assert.equal(
+    cartCurrencyConflict({ ...emptyCart, items: [line] }, 'USD'),
+    false,
+  );
+  // Once a priced line exists the order is in its currency and cannot mix.
+  const held = { ...emptyCart, currency: 'USD', items: [line] };
+  assert.equal(cartCurrencyConflict(held, 'LBP'), true);
+  assert.equal(cartCurrencyConflict(held, 'USD'), false);
 });
 
 test('checkout links are restricted to WhatsApp and preserve the order message', () => {

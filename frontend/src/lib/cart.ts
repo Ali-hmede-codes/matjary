@@ -55,6 +55,19 @@ export function productCartLimit(product?: Product) {
   );
 }
 
+/**
+ * A cart totals in one currency, so a shop that lists items in more than one
+ * currency cannot put them in the same order. An empty cart has committed to
+ * no price yet, though: its first line decides the currency, so it accepts any
+ * item the shop sells.
+ */
+export function cartCurrencyConflict(
+  cart: Pick<ShopCart, 'currency' | 'items'> | undefined,
+  currency: string,
+): boolean {
+  return Boolean(cart?.items.length && cart.currency !== currency);
+}
+
 export class CartRequestError extends Error {
   readonly status: number;
 

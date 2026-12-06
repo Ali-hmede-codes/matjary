@@ -82,6 +82,7 @@ function cartFixture(
   };
   const cartItems = {
     find: async () => items,
+    count: async () => items.length,
     findOneBy: async () => null,
     create: (value: Partial<CartItem>) => Object.assign(new CartItem(), value),
     save: async (item: CartItem) => {
@@ -207,6 +208,55 @@ test('the first add creates one cart without a redundant expiry update', async (
   assert.equal(calls.itemSave, 1);
   // Creation writes its expiry once; only the trailing read extends it.
   assert.equal(calls.cartUpdate, 1);
+});
+
+test('the first item decides a new cart currency', async () => {
+  const { service } = cartFixture({
+    products: [product({ priceCents: '35000000', currency: 'LBP' })],
+  });
+  const cart = await service.addItem(
+    'shop',
+    { productId: 'product-1', quantity: 1 } as never,
+    undefined,
+    'visitor-a',
+  );
+  // A shop that sells in pounds must not open its cart in dollars.
+  assert.equal(cart.currency, 'LBP');
+  assert.equal(cart.subtotalCents, '35000000');
+  assert.equal(cart.items[0]?.currency, 'LBP');
+});
+
+test('an empty cart adopts the currency of its first line', async () => {
+  const { service } = cartFixture({
+    // A cart left empty by removing every line has not committed to a price.
+    cart: activeCart(),
+    items: [],
+    products: [product({ priceCents: '35000000', currency: 'LBP' })],
+  });
+  const cart = await service.addItem(
+    'shop',
+    { productId: 'product-1', quantity: 1 } as never,
+    undefined,
+    'visitor-a',
+  );
+  assert.equal(cart.currency, 'LBP');
+});
+
+test('a cart with lines refuses an item priced in another currency', async () => {
+  const { service } = cartFixture({
+    cart: activeCart(),
+    items: [line()],
+    products: [product({ priceCents: '35000000', currency: 'LBP' })],
+  });
+  await assert.rejects(
+    service.addItem(
+      'shop',
+      { productId: 'product-1', quantity: 1 } as never,
+      undefined,
+      'visitor-a',
+    ),
+    /different currency/u,
+  );
 });
 
 test('checkout reads each distinct product once across option lines', async () => {

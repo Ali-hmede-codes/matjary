@@ -4,6 +4,7 @@ import type { Product, SelectedProductOption, Store } from '../lib/api';
 import { productHasOptions } from '../lib/storefront';
 import {
   cartApi,
+  cartCurrencyConflict,
   cartErrorMessage,
   checkoutUrl,
   MAX_CART_QUANTITY,
@@ -105,10 +106,11 @@ export function useShopCart(store: Store | undefined) {
       notify('error', failure);
       return false;
     }
-    // The existing server cart has one currency. Never silently relabel a price.
-    if (cart && product.currency !== cart.currency) {
-      const failure =
-        'This item’s currency is not supported by this shop’s cart. Please contact the shop to order it.';
+    // A cart adds up in one currency. An empty one has not committed yet, so
+    // its first line chooses; only a cart that holds lines can refuse another
+    // currency. Never silently relabel a price.
+    if (cart && cartCurrencyConflict(cart, product.currency)) {
+      const failure = `Your cart is in ${cart.currency}. Clear the cart to add this item in ${product.currency}.`;
       setMessage(failure);
       notify('error', failure);
       return false;

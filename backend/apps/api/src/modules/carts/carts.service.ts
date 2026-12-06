@@ -112,12 +112,15 @@ export class CartsService {
     storeId: string,
     userId: string | undefined,
     visitorId: string | undefined,
+    currency: string,
   ): Cart {
     return this.carts.create({
       userId: userId ?? null,
       visitorId: visitorId ?? null,
       storeId,
-      currency: 'USD',
+      // The first line sold decides the order currency. A shop may list items
+      // in more than one currency, but one WhatsApp order is totalled in one.
+      currency,
       status: CartStatus.ACTIVE,
       // Cart expires after 7 days of inactivity
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -127,23 +130,42 @@ export class CartsService {
   /**
    * Get or create a cart for a store. Only real mutations call this; the
    * anonymous HttpOnly cookie is issued by the guard, so its presence alone
-   * must not persist an empty cart.
+   * must not persist an empty cart. `currency` is the currency of the item
+   * being added: an empty cart has committed to no price yet, so the first
+   * line decides it.
    */
   async getOrCreateCart(
     storeId: string,
     userId: string | undefined,
     visitorId: string | undefined,
+    currency: string,
   ): Promise<Cart> {
     try {
       const cart = await this.findCart(storeId, userId, visitorId);
       // A new cart already carries its expiry; it must not be updated again
       // in the same request.
       if (!cart)
-        return await this.carts.save(this.newCart(storeId, userId, visitorId));
+        return await this.carts.save(
+          this.newCart(storeId, userId, visitorId, currency),
+        );
       if (cart.expiresAt && cart.expiresAt < new Date()) {
         // Cart expired, retire it and start a fresh active row.
         await this.carts.update(cart.id, { status: CartStatus.EXPIRED });
-        return await this.carts.save(this.newCart(storeId, userId, visitorId));
+        return await this.carts.save(
+          this.newCart(storeId, userId, visitorId, currency),
+        );
+      }
+      // Removing every line leaves a row with no committed price, so the next
+      // first line may still set the currency. A cart that holds lines keeps
+      // the currency its subtotal is already expressed in.
+      if (cart.currency !== currency) {
+        const lines = await this.cartItems.count({
+          where: { cartId: cart.id },
+        });
+        if (lines === 0) {
+          await this.carts.update(cart.id, { currency });
+          cart.currency = currency;
+        }
       }
       // Extend expiry on access: a cart lives seven days after its last use.
       await this.carts.update(cart.id, {
@@ -250,7 +272,21 @@ export class CartsService {
         selectedOptions,
       );
 
-      const cart = await this.getOrCreateCart(store.id, userId, visitorId);
+      const cart = await this.getOrCreateCart(
+        store.id,
+        userId,
+        visitorId,
+        product.currency,
+      );
+
+      // A cart adds up in exactly one currency, so a line can never be written
+      // in another one. The storefront refuses this before the request, but the
+      // API must also protect the subtotal from a direct call.
+      if (cart.currency !== product.currency) {
+        throw new BadRequestException(
+          'This cart already holds items in a different currency. Clear the cart before adding this item.',
+        );
+      }
 
       const matchingItems = await this.cartItems.find({
         where: { cartId: cart.id, productId: dto.productId },

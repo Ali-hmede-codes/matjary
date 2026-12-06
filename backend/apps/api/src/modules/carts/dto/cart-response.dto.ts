@@ -51,7 +51,10 @@ export class CheckoutResponseDto {
   branchName!: string | null;
 }
 
-export function toCartItemResponseDto(item: CartItem): CartItemResponseDto {
+export function toCartItemResponseDto(
+  item: CartItem,
+  cartCurrency: string,
+): CartItemResponseDto {
   const unitPrice = BigInt(item.unitPriceCents);
   const lineTotal = unitPrice * BigInt(item.quantity);
   return {
@@ -61,7 +64,8 @@ export function toCartItemResponseDto(item: CartItem): CartItemResponseDto {
     productSlug: item.productSlug,
     quantity: item.quantity,
     unitPriceCents: item.unitPriceCents,
-    currency: item.cart?.currency ?? 'USD',
+    // A cart is totalled in one currency, so every line reports it.
+    currency: cartCurrency,
     notes: item.notes,
     selectedOptions: item.selectedOptions
       ? item.selectedOptions.map((option) => ({
@@ -92,6 +96,8 @@ export function emptyCartResponseDto(
     storeSlug,
     storeName: store.name,
     storeWhatsApp,
+    // No row exists yet, so no currency is committed: the first line added
+    // decides it. This value only shapes an empty cart, which shows no amount.
     currency: 'USD',
     status: CartStatus.ACTIVE,
     customerNotes: null,
@@ -126,7 +132,7 @@ export function toCartResponseDto(
     currency: cart.currency,
     status: cart.status,
     customerNotes: cart.customerNotes,
-    items: items.map(toCartItemResponseDto),
+    items: items.map((item) => toCartItemResponseDto(item, cart.currency)),
     subtotalCents: subtotal.toString(),
     itemCount,
     expiresAt: cart.expiresAt,
