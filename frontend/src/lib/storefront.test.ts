@@ -705,6 +705,16 @@ test('catalog prices preserve cents even above safe integer limits', () => {
   assert.equal(formatProductPrice('100', 'invalid'), 'Contact for price');
 });
 
+test('whole-pound tags drop the empty fraction but keep a real one', () => {
+  // Intl separates the "LBP" code from the number with a non-breaking space.
+  assert.equal(formatProductPrice('35000000', 'LBP'), 'LBP\u00A0350,000');
+  assert.equal(formatProductPrice('0', 'LBP'), 'LBP\u00A00');
+  // A pound price with piastres still prints them, so the label matches the row.
+  assert.equal(formatProductPrice('35000050', 'LBP'), 'LBP\u00A0350,000.50');
+  // Other currencies keep both minor digits, including an exact .00 tail.
+  assert.equal(formatProductPrice('35000000', 'EUR'), '€350,000.00');
+});
+
 test('LBP prices convert exact USD cents only when the shop opts in', () => {
   assert.equal(formatLbpPrice('1050', 89_500), '939,750 LBP');
   assert.equal(formatLbpPrice('0', 89_500), '0 LBP');
@@ -859,6 +869,23 @@ test('catalog prices say “from” the lowest value price', () => {
       ],
     }),
     'from $9.00',
+  );
+  // A pound item is quoted in whole pounds on the catalog card.
+  assert.equal(
+    productPriceLabel({
+      priceCents: '35000000',
+      currency: 'LBP',
+      options: [
+        {
+          name: 'Size',
+          values: [
+            { label: 'Small', priceCents: '25000000' },
+            { label: 'Large', priceCents: '35000000' },
+          ],
+        },
+      ],
+    }),
+    'from LBP\u00A0250,000',
   );
 });
 

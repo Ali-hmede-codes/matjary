@@ -239,6 +239,30 @@ test('checkout reads each distinct product once across option lines', async () =
   assert.equal(calls.cartUpdate, 1);
 });
 
+test('a pound cart prints whole pounds without a pinned .00 tail', async () => {
+  const { service } = cartFixture({
+    cart: activeCart({ currency: 'LBP' }),
+    items: [line({ unitPriceCents: '35000000', quantity: 1 })],
+    products: [product({ priceCents: '35000000', currency: 'LBP' })],
+  });
+  const result = await service.checkout(
+    'shop',
+    {
+      customerName: 'Sara',
+      customerPhone: '9611234567',
+      customerNotes: '',
+    } as never,
+    undefined,
+    'visitor-a',
+  );
+  assert.equal(result.totalCents, '35000000');
+  // The pound has no everyday subunit, so the owner's order message and the
+  // shopfront agree on the same whole-pound amount (Intl uses a non-breaking
+  // space between the code and the number).
+  assert.match(result.message, /\*Total:\* LBP\u00A0350,000/u);
+  assert.doesNotMatch(result.message, /\.00/u);
+});
+
 test('shared stock is still summed across option combinations', async () => {
   const items = [
     line({ id: 'line-1', quantity: 2 }),

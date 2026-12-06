@@ -449,17 +449,26 @@ export function menuShareDescription(
   return clean ? `${line} ${clean}` : line;
 }
 
+/**
+ * Currencies the platform quotes in whole units. The pound has no everyday
+ * subunit, so a 350,000 LBP tag should not carry a pinned ".00"; a real
+ * fraction keeps its digits, so a label always equals the stored cents.
+ */
+const WHOLE_UNIT_CURRENCIES = new Set(['LBP']);
+
 export function formatProductPrice(cents: string, currency: string): string {
   if (!/^\d+$/u.test(cents) || !/^[A-Z]{3}$/u.test(currency))
     return 'Contact for price';
   // Prices are BIGINT strings. Format the integer and fraction separately to avoid rounding.
   const amount = BigInt(cents);
+  const wholeUnits =
+    amount % 100n === 0n && WHOLE_UNIT_CURRENCIES.has(currency);
   try {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: wholeUnits ? 0 : 2,
+      maximumFractionDigits: wholeUnits ? 0 : 2,
     })
       .formatToParts(amount / 100n)
       .map((part) =>

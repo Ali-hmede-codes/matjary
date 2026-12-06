@@ -135,12 +135,21 @@ export function toCartResponseDto(
   };
 }
 
+/**
+ * Currencies quoted in whole units. A pound price has no everyday subunit, so
+ * a pinned ".00" would disagree with the shopfront's own LBP tag; a real
+ * fraction keeps its digits, so the message still matches the stored amount.
+ */
+const WHOLE_UNIT_CURRENCIES = new Set(['LBP']);
+
 export function formatCurrency(cents: string, currency: string): string {
   const amount = Number(cents) / 100;
+  const wholeUnits =
+    Number.isInteger(amount) && WHOLE_UNIT_CURRENCIES.has(currency);
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
-    minimumFractionDigits: 2,
+    minimumFractionDigits: wholeUnits ? 0 : 2,
   }).format(amount);
 }
 
