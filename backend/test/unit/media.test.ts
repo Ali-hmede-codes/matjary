@@ -23,6 +23,7 @@ import {
   MediaVariant,
   Showcase,
   Store,
+  StoreCategory,
   StoreStatus,
   MediaKind,
   MediaStatus,
@@ -203,6 +204,85 @@ test('store and product images require the correct owner, target, readiness and 
   hidden = true;
   await assert.rejects(
     media.authorizeDownload('image-key', 'owner'),
+    NotFoundException,
+  );
+});
+
+test('category pictures are public only while an active shop uses them', async () => {
+  const store = Object.assign(new Store(), {
+    id: 'store',
+    ownerId: 'owner',
+    logoKey: null,
+    bannerKey: null,
+    status: StoreStatus.ACTIVE,
+  });
+  const asset: MediaAsset = Object.assign(new MediaAsset(), {
+    id: 'asset',
+    showcaseId: null,
+    storeId: store.id,
+    productId: null,
+    purpose: 'category_image',
+    kind: MediaKind.IMAGE,
+    status: MediaStatus.READY,
+  });
+  const variant = Object.assign(new MediaVariant(), {
+    asset,
+    assetId: asset.id,
+    storageKey: 'category-key',
+    mimeType: 'image/webp',
+  });
+  // The category row is the only attachment; nothing else references the key.
+  let categories: Array<{ imageKey: string | null }> = [];
+  const manager = {
+    findOne: async (
+      _target: unknown,
+      options: { where: { storageKey: string } },
+    ) => (options.where.storageKey === variant.storageKey ? variant : null),
+    findOneBy: async (target: unknown) => (target === Store ? store : null),
+    getRepository: () => ({ findOne: async () => variant }),
+    find: async (target: unknown) =>
+      target === StoreCategory ? categories : [],
+  } as unknown as EntityManager;
+  const media = new MediaService(
+    {} as never,
+    {} as never,
+    { manager, findOne: async () => null } as never,
+    {} as never,
+    {} as never,
+    configuration('.tmp'),
+  );
+  // Uploaded but not attached yet: the owner previews it, nobody else sees it.
+  await assert.rejects(
+    media.authorizeDownload('category-key'),
+    NotFoundException,
+  );
+  assert.deepEqual(await media.authorizeDownload('category-key', 'owner'), {
+    mimeType: 'image/webp',
+    public: false,
+    storeId: store.id,
+  });
+  categories = [{ imageKey: 'category-key' }];
+  assert.equal((await media.authorizeDownload('category-key')).public, true);
+  // The key is only valid for this shop and for its category picture.
+  await assertMediaAttachment(manager, 'owner', 'category_image', store.id, [
+    'category-key',
+  ]);
+  await assert.rejects(
+    assertMediaAttachment(manager, 'owner', 'store_logo', store.id, [
+      'category-key',
+    ]),
+    ConflictException,
+  );
+  await assert.rejects(
+    assertMediaAttachment(manager, 'owner', 'category_image', 'other-store', [
+      'category-key',
+    ]),
+    ConflictException,
+  );
+  // A hidden shop stops answering the picture, like its other media.
+  categories = [];
+  await assert.rejects(
+    media.authorizeDownload('category-key'),
     NotFoundException,
   );
 });

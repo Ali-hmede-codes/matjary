@@ -45,6 +45,13 @@ export class OwnerUploadDto extends PresignedUrlDto {
   @IsUUID('4')
   targetId!: string;
 
-  @IsIn(['post', 'store_logo', 'store_banner', 'product_image', 'store_story'])
+  @IsIn([
+    'post',
+    'store_logo',
+    'store_banner',
+    'product_image',
+    'store_story',
+    'category_image',
+  ])
   purpose!: MediaAsset['purpose'];
 }

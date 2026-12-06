@@ -989,11 +989,22 @@ export class StoreCategory extends BaseEntity {
   @Column({ name: 'sort_order', type: 'int', unsigned: true, default: 0 })
   sortOrder!: number;
 
-  // Direct link to the category's card image. No upload: the API stores the
-  // URL only, validates the scheme, and the storefront loads it with a
-  // no-referrer <img>. Null keeps the typographic fallback card.
+  // Legacy direct image link. The owner console uploads pictures now, but rows
+  // created before that keep their URL so no storefront loses a card image.
   @Column({ name: 'image_url', type: 'varchar', length: 2048, nullable: true })
   imageUrl!: string | null;
+
+  // Processed media variant key for the uploaded card picture. The bytes are a
+  // store-scoped media asset (`category_image`), so a locked shop archives and
+  // restores them with the rest of its media.
+  @Column({
+    name: 'image_key',
+    type: 'varchar',
+    length: 512,
+    collation: 'utf8mb4_bin',
+    nullable: true,
+  })
+  imageKey!: string | null;
 }
 
 export enum ProductStatus {
@@ -1275,7 +1286,12 @@ export class MediaAsset extends BaseEntity {
 
   @Column({ type: 'varchar', length: 24, default: 'post' })
   purpose!:
-    'post' | 'store_logo' | 'store_banner' | 'product_image' | 'store_story';
+    | 'post'
+    | 'store_logo'
+    | 'store_banner'
+    | 'product_image'
+    | 'store_story'
+    | 'category_image';
 
   // Explicit cleanup must remove storage objects before metadata is deleted.
   @ManyToOne(() => Showcase, (showcase) => showcase.mediaAssets, {

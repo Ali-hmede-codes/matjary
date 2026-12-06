@@ -534,6 +534,26 @@ test('public category counts drop empty and duplicate sections', () => {
       { key: 'b', name: 'Drinks', count: 1, imageUrl: null },
     ],
   );
+  // An uploaded picture wins over a legacy link on the same category.
+  assert.deepEqual(
+    categoryIndexGroups([
+      {
+        id: 'c',
+        name: 'Bakery',
+        productCount: 1,
+        imageKey: 'store/s/category-1080.webp',
+        imageUrl: 'https://cdn.example.com/old.png',
+      },
+    ]),
+    [
+      {
+        key: 'c',
+        name: 'Bakery',
+        count: 1,
+        imageUrl: '/api/v1/uploads/store%2Fs%2Fcategory-1080.webp',
+      },
+    ],
+  );
 });
 
 test('shop images preserve opaque keys and reject unsafe URLs', () => {

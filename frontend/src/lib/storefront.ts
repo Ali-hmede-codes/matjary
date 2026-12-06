@@ -780,7 +780,7 @@ export function productCategoryName(
 export function categoryIndexGroups(
   categories: Pick<
     StoreCategory,
-    'id' | 'name' | 'productCount' | 'imageUrl'
+    'id' | 'name' | 'productCount' | 'imageKey' | 'imageUrl'
   >[],
   uncategorized = 0,
 ): MenuCategoryGroup[] {
@@ -792,12 +792,15 @@ export function categoryIndexGroups(
     if (!key || !name || seen.has(key)) continue;
     seen.add(key);
     const count = Math.max(0, category.productCount ?? 0);
+    // An uploaded picture wins; the legacy link is a fallback for cards made
+    // before uploads existed.
+    const uploaded = storeMediaUrl(category.imageKey);
     if (count > 0)
       groups.push({
         key,
         name,
         count,
-        imageUrl: category.imageUrl?.trim() || null,
+        imageUrl: uploaded ?? (category.imageUrl?.trim() || null),
       });
   }
   // Older products without a category row must stay reachable from the index.

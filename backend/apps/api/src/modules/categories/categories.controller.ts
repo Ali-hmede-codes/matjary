@@ -16,6 +16,7 @@ import {
   CategoryListResponseDto,
   CategoryResponseDto,
   CreateCategoryDto,
+  MoveCategoryDto,
   UpdateCategoryDto,
 } from './dto/category.dto';
 import {
@@ -67,6 +68,24 @@ export class CategoriesController {
     @Req() request: AuthenticatedRequest,
   ): Promise<CategoryResponseDto> {
     return this.categories.update(categoryId, dto, storeSlug, request.user.id);
+  }
+
+  // Menu order: set one category's zero-based place and exchange it with the
+  // category already holding that place, so every other number stays put.
+  @Patch(':categoryId/position')
+  @UseGuards(SessionGuard, AuthOriginGuard, AuthRateLimitGuard)
+  move(
+    @Param('storeSlug') storeSlug: string,
+    @Param('categoryId') categoryId: string,
+    @Body() dto: MoveCategoryDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<CategoryListResponseDto> {
+    return this.categories.move(
+      categoryId,
+      dto.position,
+      storeSlug,
+      request.user.id,
+    );
   }
 
   @Delete(':categoryId')

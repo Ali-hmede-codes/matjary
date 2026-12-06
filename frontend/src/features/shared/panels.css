@@ -2897,14 +2897,71 @@
   }
 }
 
-/* Category manager: one picture link per category. The picture never uploads;
-   the row previews the pasted URL so the owner can see the card image. */
+/* Category manager: one uploaded picture and one menu position per category.
+   The file goes through the media pipeline, so this row only picks a file and
+   previews the processed thumbnail. */
 .category-image-hint {
-  margin: -10px 0 16px;
+  margin: -10px 0 8px;
+  max-width: 62ch;
+}
+.category-order-hint {
+  margin: 0 0 16px;
   max-width: 62ch;
 }
 .category-row {
   align-items: flex-start;
+}
+.category-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.category-picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* The panel's generic label rule is a grid; the picker stays one inline row. */
+.panel-app .category-picture-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px dashed var(--panel-line);
+  border-radius: 9px;
+  color: var(--panel-green);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.panel-app .category-picture-pick:hover {
+  background: #f5f7f2;
+}
+.panel-app .category-picture-pick.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+.panel-app .category-picture-pick input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.category-picture-actions > button {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.category-picture > small,
+.category-picture > .panel-field-error {
+  flex-basis: 100%;
 }
 .category-thumb {
   margin-top: 2px;
@@ -2921,19 +2978,19 @@
   font-weight: 700;
   color: var(--panel-muted);
 }
-.category-image-field {
-  display: flex;
+.panel-app .category-position {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 8px;
   color: var(--panel-muted);
+  font-size: 12px;
 }
-.category-image-field > svg {
-  flex: none;
-}
-.category-image-field > input {
-  flex: 1;
-  min-width: 0;
+.panel-app .category-position input {
+  width: 64px;
+  min-height: 34px;
+  padding: 4px 8px;
+  text-align: center;
 }
 @media (max-width: 640px) {
   .category-row {

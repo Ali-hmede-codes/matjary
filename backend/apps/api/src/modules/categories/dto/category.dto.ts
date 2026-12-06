@@ -11,11 +11,12 @@ import {
 import { Transform } from 'class-transformer';
 import { StoreCategory } from '@app/database';
 
-// Category images are links, not uploads. Only absolute http(s) URLs are
-// accepted: a `javascript:` or `data:` value is rejected at the API boundary,
-// and the storefront can safely hand the rest to a plain <img>. An empty string
-// clears the image, exactly like null.
-const trimmedUrl = () =>
+// Category pictures upload through the media pipeline now. The API stores the
+// processed variant key and never trusts a client-supplied URL for uploads.
+// Legacy `imageUrl` links stay accepted so existing rows and older clients keep
+// working; the owner console no longer offers them. An empty value clears the
+// picture, exactly like null.
+const trimmed = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() || null : value,
   );
@@ -39,7 +40,14 @@ export class CreateCategoryDto {
   @Max(4294967295)
   sortOrder?: number;
 
-  @trimmedUrl()
+  // Uploaded picture: a READY media variant key owned by this shop.
+  @trimmed()
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  imageKey?: string | null;
+
+  @trimmed()
   @IsOptional()
   @IsString()
   @MaxLength(2048)
@@ -59,7 +67,13 @@ export class UpdateCategoryDto {
   @Max(4294967295)
   sortOrder?: number;
 
-  @trimmedUrl()
+  @trimmed()
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  imageKey?: string | null;
+
+  @trimmed()
   @IsOptional()
   @IsString()
   @MaxLength(2048)
@@ -67,12 +81,24 @@ export class UpdateCategoryDto {
   imageUrl?: string | null;
 }
 
+export class MoveCategoryDto {
+  // Zero-based place in the owner's ordered list. Setting it exchanges this
+  // category with the one already holding that place, so every other number
+  // stays where the owner put it.
+  @IsInt()
+  @Min(0)
+  @Max(4294967295)
+  position!: number;
+}
+
 export class CategoryResponseDto {
   id!: string;
   name!: string;
   sortOrder!: number;
-  // Direct image link for the storefront's category cards; null means the
-  // typographic fallback (or the owner removed the picture).
+  // Uploaded picture: a processed variant key the storefront resolves to a
+  // media URL. Null falls back to the legacy link, then the typographic card.
+  imageKey!: string | null;
+  // Legacy direct link for cards created before uploads existed.
   imageUrl!: string | null;
   // Present for owners: every product row that still references the category.
   productCount?: number;
@@ -85,6 +111,7 @@ export class CategoryResponseDto {
     dto.id = category.id;
     dto.name = category.name;
     dto.sortOrder = category.sortOrder;
+    dto.imageKey = category.imageKey ?? null;
     dto.imageUrl = category.imageUrl ?? null;
     dto.productCount = productCount;
     return dto;

@@ -3,7 +3,12 @@ import { ApiError } from '../../lib/api';
 import { getJson, mutate, panelError } from './panel-api';
 
 export type UploadPurpose =
-  'post' | 'store_logo' | 'store_banner' | 'product_image' | 'store_story';
+  | 'post'
+  | 'store_logo'
+  | 'store_banner'
+  | 'product_image'
+  | 'store_story'
+  | 'category_image';
 
 // A target can be resolved lazily: the shop-page composer creates the draft
 // post or product only when the owner actually picks a file, so an abandoned

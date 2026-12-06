@@ -141,7 +141,9 @@ export interface StoreCategory {
   id: string;
   name: string;
   sortOrder: number;
-  // Direct image link used by the category cards; null shows the fallback.
+  // Uploaded card picture: a processed media variant key.
+  imageKey?: string | null;
+  // Legacy direct image link for cards created before uploads.
   imageUrl?: string | null;
   productCount?: number;
 }

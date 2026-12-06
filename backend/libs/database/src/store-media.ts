@@ -49,8 +49,11 @@ export async function storeMediaKeys(
        JOIN JSON_TABLE(
          p.image_keys, '$[*]' COLUMNS (storageKey VARCHAR(512) PATH '$')
        ) AS jt
-      WHERE p.store_id = ? AND p.image_keys IS NOT NULL`,
-    [storeId, storeId, storeId],
+      WHERE p.store_id = ? AND p.image_keys IS NOT NULL
+     UNION
+     SELECT image_key AS storageKey FROM store_categories
+      WHERE store_id = ? AND image_key IS NOT NULL`,
+    [storeId, storeId, storeId, storeId],
   );
   for (const row of attachments)
     if (row.storageKey) keys.add(String(row.storageKey));

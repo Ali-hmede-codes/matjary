@@ -15,6 +15,7 @@ import type { AppEnvironment } from '@app/config';
 import {
   Showcase,
   Store,
+  StoreCategory,
   MediaAsset,
   MediaKind,
   MediaStatus,
@@ -50,6 +51,7 @@ const STORE_SCOPED_PURPOSES: ReadonlyArray<MediaAsset['purpose']> = [
   'store_logo',
   'store_banner',
   'store_story',
+  'category_image',
 ];
 
 @Injectable()
@@ -97,8 +99,9 @@ export class MediaService {
   }
 
   // An asset is reachable through its shop (direct, product, or shop post).
-  // Team members share that reach for content, but branding (logo/banner) stays
-  // an owner-only upload even though it hangs off the same shop.
+  // Team members share that reach for content, but shop identity (logo, banner,
+  // category pictures) stays an owner-only upload even though it hangs off the
+  // same shop.
   private async canManageParent(
     manager: EntityManager,
     parent: { ownerId: string; store: Store | null },
@@ -106,7 +109,11 @@ export class MediaService {
     purpose?: MediaAsset['purpose'],
   ): Promise<boolean> {
     if (!userId) return false;
-    if (purpose === 'store_logo' || purpose === 'store_banner')
+    if (
+      purpose === 'store_logo' ||
+      purpose === 'store_banner' ||
+      purpose === 'category_image'
+    )
       return parent.ownerId === userId;
     if (parent.ownerId === userId) return true;
     if (!parent.store) return false;
@@ -198,7 +205,13 @@ export class MediaService {
           if (dto.kind === MediaKind.IMAGE) {
             const attached = parent.product?.imageKeys?.length ?? 0;
             const limit = target.storeId
-              ? 1
+              ? // A shop has one logo and one banner, but one picture per
+                // category: a replaced picture leaves its old asset behind, so
+                // a fixed count would lock the owner out. The storage
+                // allowance still bounds the bytes.
+                dto.purpose === 'category_image'
+                ? null
+                : 1
               : target.productId
                 ? boundedLimit(20, limits.maxImageCount)
                 : limits.maxImageCount;
@@ -529,6 +542,18 @@ export class MediaService {
           : Boolean(
               store && (belongs(store.logoKey) || belongs(store.bannerKey)),
             );
+      // A category picture is attached through its category row, not through
+      // the shop's branding keys. Only the shop's own categories count.
+      const categoryAttached =
+        !attached &&
+        variant.asset.purpose === 'category_image' &&
+        store != null &&
+        (
+          await this.mediaAssets.manager.find(StoreCategory, {
+            where: { storeId: store.id },
+            select: { imageKey: true },
+          })
+        ).some((category) => belongs(category.imageKey));
       // A story's processed media is public only while the story is live and
       // its shop is active; an expired or deleted story stops serving bytes.
       const storyAttached =
@@ -539,7 +564,7 @@ export class MediaService {
         }));
       const visible =
         variant.asset.status === MediaStatus.READY &&
-        (attached || storyAttached) &&
+        (attached || storyAttached || categoryAttached) &&
         (!store || store.status === StoreStatus.ACTIVE);
       const manageable = await this.canManageParent(
         this.mediaAssets.manager,

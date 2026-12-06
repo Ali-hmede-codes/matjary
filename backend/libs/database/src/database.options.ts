@@ -29,6 +29,7 @@ import { VerificationSettings1795992000000 } from './migrations/1795992000000-Ve
 import { RenewalReminders1796078400000 } from './migrations/1796078400000-RenewalReminders';
 import { SubscriptionLockLifecycle1796164800000 } from './migrations/1796164800000-SubscriptionLockLifecycle';
 import { CategoryImageUrl1796251200000 } from './migrations/1796251200000-CategoryImageUrl';
+import { CategoryImageUpload1796424000000 } from './migrations/1796424000000-CategoryImageUpload';
 import { OwnerMediaTargets1793832000000 } from './migrations/1793832000000-OwnerMediaTargets';
 import { AddUserRoles1793745600000 } from './migrations/1793745600000-AddUserRoles';
 import { WebsiteSettings1793659200000 } from './migrations/1793659200000-WebsiteSettings';
@@ -118,6 +119,7 @@ export function createDatabaseOptions(
       RenewalReminders1796078400000,
       SubscriptionLockLifecycle1796164800000,
       CategoryImageUrl1796251200000,
+      CategoryImageUpload1796424000000,
     ],
     migrationsTableName: 'schema_migrations',
     // MySQL DDL implicitly commits; never pretend migrations are atomic.

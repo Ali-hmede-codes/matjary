@@ -19,6 +19,7 @@ import {
   Store,
   StoreCategory,
   User,
+  assertMediaAttachment,
   assertQuota,
   assertSubscriptionActive,
   effectiveLimits,
@@ -34,6 +35,29 @@ import {
   CreateCategoryDto,
   UpdateCategoryDto,
 } from './dto/category.dto';
+
+/**
+ * Exchange two places in an ordered category list. The owner's rule is a swap,
+ * not a shift: setting a category to position 0 gives the category already at 0
+ * the other one's old number, and leaves every other number alone.
+ */
+export function swapCategoryPositions<T>(
+  ordered: T[],
+  from: number,
+  to: number,
+): void {
+  if (
+    from === to ||
+    from < 0 ||
+    to < 0 ||
+    from >= ordered.length ||
+    to >= ordered.length
+  )
+    return;
+  const moved = ordered[from]!;
+  ordered[from] = ordered[to]!;
+  ordered[to] = moved;
+}
 
 @Injectable()
 export class CategoriesService {
@@ -191,11 +215,21 @@ export class CategoriesService {
             where: { storeId: store.id },
             order: { sortOrder: 'DESC' },
           });
+          // The picture must be a READY variant the worker produced for this
+          // shop; a client-supplied key from another shop is refused.
+          await assertMediaAttachment(
+            manager,
+            userId,
+            'category_image',
+            store.id,
+            [dto.imageKey],
+          );
           return manager.save(
             manager.create(StoreCategory, {
               storeId: store.id,
               name,
               sortOrder: dto.sortOrder ?? (last ? last.sortOrder + 1 : 0),
+              imageKey: dto.imageKey ?? null,
               imageUrl: dto.imageUrl ?? null,
             }),
           );
@@ -238,13 +272,75 @@ export class CategoriesService {
             category.name = name;
           }
           if (dto.sortOrder !== undefined) category.sortOrder = dto.sortOrder;
-          // `undefined` leaves the picture alone; null (or a trimmed empty
-          // string, already normalised by the DTO) removes it.
+          // `undefined` leaves a picture alone; null (or a trimmed empty
+          // string, already normalised by the DTO) removes it. An uploaded key
+          // must be a READY image the worker made for this shop.
+          if (dto.imageKey !== undefined) {
+            await assertMediaAttachment(
+              manager,
+              userId,
+              'category_image',
+              store.id,
+              [dto.imageKey],
+            );
+            category.imageKey = dto.imageKey;
+          }
           if (dto.imageUrl !== undefined) category.imageUrl = dto.imageUrl;
           return manager.save(category);
         },
       );
       return CategoryResponseDto.fromEntity(saved);
+    } catch (error) {
+      this.sanitize(error);
+    }
+  }
+
+  /**
+   * Put one category at a zero-based position in the menu. Setting position 0
+   * exchanges it with the category already there, so the rest of the owner's
+   * arrangement keeps its numbers. The list is renumbered 0..n-1 afterwards, so
+   * the numbers shown to the owner always match the menu order.
+   */
+  async move(
+    categoryId: string,
+    position: number,
+    slug: string,
+    userId: string,
+  ): Promise<CategoryListResponseDto> {
+    try {
+      const ordered = await this.categories.manager.transaction(
+        async (manager) => {
+          await this.lockOwner(manager, userId);
+          await assertSubscriptionActive(manager, userId);
+          const store = await this.ownedStore(manager, slug, userId);
+          const categories = await manager.find(StoreCategory, {
+            where: { storeId: store.id },
+            order: { sortOrder: 'ASC', name: 'ASC', id: 'ASC' },
+          });
+          const from = categories.findIndex(
+            (category) => category.id === categoryId,
+          );
+          if (from === -1) throw new NotFoundException('Category not found');
+          // A number past the end means "last", never an invented gap.
+          const to = Math.min(position, categories.length - 1);
+          if (from === to) return categories;
+          swapCategoryPositions(categories, from, to);
+          const changed = categories.filter(
+            (category, index) => category.sortOrder !== index,
+          );
+          categories.forEach((category, index) => {
+            category.sortOrder = index;
+          });
+          if (changed.length) await manager.save(changed);
+          return categories;
+        },
+      );
+      return {
+        items: ordered.map((category) =>
+          CategoryResponseDto.fromEntity(category),
+        ),
+        total: ordered.length,
+      };
     } catch (error) {
       this.sanitize(error);
     }

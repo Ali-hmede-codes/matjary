@@ -28,6 +28,7 @@ import {
   type CategoryList,
   type Content,
 } from '../shared/ContentEditor';
+import { useMediaUpload } from '../shared/useMediaUpload';
 import { useOwner } from './OwnerPanel';
 
 // Live stories belong to the shop, not to the post list, so the panel shows the
@@ -446,6 +447,12 @@ export function OwnerContent({ kind }: { kind: 'products' | 'posts' }) {
       {categoriesOpen && (
         <CategoryManager
           slug={store!.slug}
+          storeId={store!.id}
+          maxImageBytes={
+            typeof summary.limits.maxImageSizeBytes === 'number'
+              ? summary.limits.maxImageSizeBytes
+              : undefined
+          }
           close={() => setCategoriesOpen(false)}
           changed={() => {
             void categoryQuery.refetch();
@@ -493,12 +500,126 @@ function CategoryImagePreview({ url, name }: { url: string; name: string }) {
   );
 }
 
+/**
+ * One category picture: thumbnail, upload picker, and remove action. The file
+ * runs through the shared media pipeline, and the ready variant key is saved on
+ * the category right away so a picture never waits for a separate Save.
+ */
+function CategoryPicture({
+  slug,
+  storeId,
+  category,
+  maxImageBytes,
+  disabled,
+  onChanged,
+}: {
+  slug: string;
+  storeId: string;
+  category: Category;
+  maxImageBytes?: number;
+  disabled: boolean;
+  onChanged: (message: string) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const path = `stores/${encodeURIComponent(slug)}/categories/${category.id}`;
+
+  async function save(imageKey: string | null) {
+    setSaving(true);
+    setError('');
+    try {
+      // An uploaded picture supersedes the legacy link, and removing a picture
+      // must also drop one, or the old card image would come back.
+      await mutate(path, { imageKey, imageUrl: null }, 'PATCH');
+      await onChanged(
+        imageKey ? 'Category picture saved.' : 'Category picture removed.',
+      );
+    } catch (e) {
+      setError(panelError(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const upload = useMediaUpload({
+    targetId: storeId,
+    purpose: 'category_image',
+    maxImageBytes,
+    readyMessage: 'Picture ready. Saving…',
+    onReady: ({ key }) => void save(key),
+  });
+  const preview =
+    storeMediaUrl(category.imageKey) ?? category.imageUrl?.trim() ?? '';
+  const busy = saving || upload.busy;
+  return (
+    <div className="category-picture">
+      <span className="panel-record-icon category-thumb">
+        <CategoryImagePreview
+          key={preview || category.id}
+          url={preview}
+          name={category.name}
+        />
+      </span>
+      <div className="category-picture-actions">
+        <label className={`category-picture-pick${busy ? ' is-busy' : ''}`}>
+          <ImagePlus size={14} aria-hidden="true" />
+          <span>
+            {upload.busy
+              ? 'Uploading…'
+              : saving
+                ? 'Saving…'
+                : preview
+                  ? 'Replace picture'
+                  : 'Upload picture'}
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            disabled={disabled || busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void upload.upload(file);
+            }}
+          />
+        </label>
+        {preview && (
+          <button
+            type="button"
+            disabled={disabled || busy}
+            onClick={() => void save(null)}
+          >
+            Remove
+          </button>
+        )}
+        {upload.pendingId && !upload.busy && (
+          <button type="button" onClick={() => void upload.check()}>
+            Check upload
+          </button>
+        )}
+      </div>
+      {upload.progress && busy && (
+        <small className="panel-muted">{upload.progress}</small>
+      )}
+      {(error || upload.error) && (
+        <p className="panel-field-error" role="alert">
+          {error || upload.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function CategoryManager({
   slug,
+  storeId,
+  maxImageBytes,
   close,
   changed,
 }: {
   slug: string;
+  storeId: string;
+  maxImageBytes?: number;
   close: () => void;
   changed: () => void;
 }) {
@@ -512,14 +633,18 @@ function CategoryManager({
       ),
   });
   const [name, setName] = useState('');
-  const [newImage, setNewImage] = useState('');
   const [renames, setRenames] = useState<Record<string, string>>({});
-  const [images, setImages] = useState<Record<string, string>>({});
+  // Position boxes hold what the owner is typing; the saved place is the row's
+  // index in the ordered list, so an unfinished edit never shifts the menu.
+  const [positions, setPositions] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // A move is its own write: it must not disable the rename Save beside it.
+  const [moving, setMoving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const path = `stores/${encodeURIComponent(slug)}/categories`;
   const limit = query.data?.limit;
+  const total = query.data?.items.length ?? 0;
 
   async function refresh() {
     await client.invalidateQueries({ queryKey: ['categories', slug] });
@@ -534,13 +659,9 @@ function CategoryManager({
     setError('');
     setNotice('');
     try {
-      await mutate(path, {
-        name: value,
-        imageUrl: newImage.trim() || null,
-      });
+      await mutate(path, { name: value });
       setName('');
-      setNewImage('');
-      setNotice('Category added.');
+      setNotice('Category added. Upload a picture below if you want one.');
       await refresh();
     } catch (e) {
       setError(panelError(e));
@@ -551,40 +672,65 @@ function CategoryManager({
 
   async function save(category: Category) {
     const value = (renames[category.id] ?? category.name).trim();
-    const image = (images[category.id] ?? category.imageUrl ?? '').trim();
-    const renamed = value !== category.name;
-    const pictureChanged = image !== (category.imageUrl ?? '');
-    if (busy || !value || (!renamed && !pictureChanged)) return;
+    if (busy || !value || value === category.name) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const patch: { name?: string; imageUrl?: string | null } = {};
-      if (renamed) patch.name = value;
-      if (pictureChanged) patch.imageUrl = image || null;
-      await mutate(`${path}/${category.id}`, patch, 'PATCH');
+      await mutate(`${path}/${category.id}`, { name: value }, 'PATCH');
       setRenames((current) => {
         const next = { ...current };
         delete next[category.id];
         return next;
       });
-      setImages((current) => {
-        const next = { ...current };
-        delete next[category.id];
-        return next;
-      });
-      setNotice(
-        renamed && pictureChanged
-          ? 'Category updated.'
-          : pictureChanged
-            ? 'Category picture saved.'
-            : 'Category renamed.',
-      );
+      setNotice('Category renamed.');
       await refresh();
     } catch (e) {
       setError(panelError(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function move(category: Category, index: number) {
+    const typed = positions[category.id];
+    const clear = () =>
+      setPositions((current) => {
+        const next = { ...current };
+        delete next[category.id];
+        return next;
+      });
+    if (typed === undefined || moving) return;
+    const position = Number(typed.trim());
+    // A place that does not exist would leave a hole in the menu, so the box
+    // resets to the category's real place instead of guessing.
+    if (!Number.isInteger(position) || position < 0 || position >= total) {
+      setError(
+        total > 1
+          ? `Choose a position between 0 and ${total - 1}.`
+          : 'A single category always sits at position 0.',
+      );
+      clear();
+      return;
+    }
+    if (position === index) {
+      clear();
+      return;
+    }
+    setMoving(true);
+    setError('');
+    setNotice('');
+    try {
+      await mutate(`${path}/${category.id}/position`, { position }, 'PATCH');
+      // Every row's number may have changed; drop half-typed boxes with them.
+      setPositions({});
+      setNotice(`“${category.name}” moved to position ${position}.`);
+      await refresh();
+    } catch (e) {
+      setError(panelError(e));
+      clear();
+    } finally {
+      setMoving(false);
     }
   }
 
@@ -596,6 +742,8 @@ function CategoryManager({
     setNotice('');
     try {
       await mutate(`${path}/${category.id}`, {}, 'DELETE');
+      // Deleting closes a place, so every remaining box is renumbered too.
+      setPositions({});
       setNotice('Category deleted.');
       await refresh();
     } catch (e) {
@@ -613,10 +761,14 @@ function CategoryManager({
           : 'Categories group the items in this shop.'}
       </p>
       <p className="panel-muted category-image-hint">
-        Give a category a picture with a direct image link (PNG, JPG or WebP) —
-        no upload needed. A PNG with a transparent background sits on the card
-        colour, exactly like the reference boards. The shop design turns each
-        category into a card with its name and picture.
+        Upload a picture for each category card — a PNG with a transparent
+        background sits on the card colour. The shop design turns every category
+        into a card with its name and picture.
+      </p>
+      <p className="panel-muted category-order-hint">
+        Position 0 appears first in the menu. Changing a number exchanges that
+        category with the one already in that place, so the other numbers stay
+        where they are.
       </p>
       <form className="panel-toolbar" onSubmit={(e) => void add(e)}>
         <input
@@ -625,14 +777,6 @@ function CategoryManager({
           onChange={(e) => setName(e.target.value)}
           placeholder="New category name"
           aria-label="New category name"
-        />
-        <input
-          type="url"
-          inputMode="url"
-          value={newImage}
-          onChange={(e) => setNewImage(e.target.value)}
-          placeholder="Image link (optional)"
-          aria-label="New category image link"
         />
         <button className="panel-primary" disabled={busy || !name.trim()}>
           Add category
@@ -645,20 +789,23 @@ function CategoryManager({
         <Retry error={query.error} retry={() => void query.refetch()} />
       ) : query.data.items.length ? (
         <div className="panel-list-card">
-          {query.data.items.map((category) => {
+          {query.data.items.map((category, index) => {
             const value = renames[category.id] ?? category.name;
-            const picture = images[category.id] ?? category.imageUrl ?? '';
-            const pictureChanged = picture.trim() !== (category.imageUrl ?? '');
             const used = category.productCount ?? 0;
             return (
               <div className="panel-record category-row" key={category.id}>
-                <span className="panel-record-icon category-thumb">
-                  <CategoryImagePreview
-                    key={category.imageUrl ?? category.id}
-                    url={category.imageUrl ?? ''}
-                    name={category.name}
-                  />
-                </span>
+                <CategoryPicture
+                  slug={slug}
+                  storeId={storeId}
+                  category={category}
+                  maxImageBytes={maxImageBytes}
+                  disabled={busy}
+                  onChanged={async (message) => {
+                    setError('');
+                    setNotice(message);
+                    await refresh();
+                  }}
+                />
                 <div className="panel-record-info">
                   <input
                     maxLength={100}
@@ -671,36 +818,42 @@ function CategoryManager({
                     }
                     aria-label={`Name for ${category.name}`}
                   />
-                  <label className="category-image-field">
-                    <ImagePlus size={14} aria-hidden="true" />
-                    <span className="sr-only">
-                      Image link for {category.name}
-                    </span>
+                  <label className="category-position">
+                    <span>Position</span>
                     <input
-                      type="url"
-                      inputMode="url"
-                      maxLength={2048}
-                      value={picture}
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={Math.max(0, total - 1)}
+                      value={positions[category.id] ?? String(index)}
+                      disabled={busy || moving || total < 2}
                       onChange={(e) =>
-                        setImages((current) => ({
+                        setPositions((current) => ({
                           ...current,
                           [category.id]: e.target.value,
                         }))
                       }
-                      placeholder="https://…/category.png"
+                      onBlur={() => void move(category, index)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      aria-label={`Menu position for ${category.name}`}
                     />
                   </label>
                   <p>
                     {used} {used === 1 ? 'item' : 'items'}
-                    {picture.trim() ? '' : ' · no picture yet'}
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={
                     busy ||
+                    moving ||
                     !value.trim() ||
-                    (value.trim() === category.name && !pictureChanged)
+                    value.trim() === category.name
                   }
                   onClick={() => void save(category)}
                 >
@@ -708,7 +861,7 @@ function CategoryManager({
                 </button>
                 <button
                   type="button"
-                  disabled={busy || used > 0}
+                  disabled={busy || moving || used > 0}
                   title={
                     used > 0
                       ? 'Move or delete its products first'
