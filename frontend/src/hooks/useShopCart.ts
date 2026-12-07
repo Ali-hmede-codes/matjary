@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Product, SelectedProductOption, Store } from '../lib/api';
-import { productHasOptions } from '../lib/storefront';
 import {
   cartApi,
   cartCurrencyConflict,
@@ -9,6 +8,7 @@ import {
   checkoutUrl,
   MAX_CART_QUANTITY,
   productCartLimit,
+  productSelectionComplete,
   type CartCheckout,
   type CartItem,
   type CheckoutDetails,
@@ -90,8 +90,10 @@ export function useShopCart(store: Store | undefined) {
   ): Promise<boolean> {
     setCheckout(undefined);
     if (!store || product.storeId !== store.id) return false;
-    if (productHasOptions(product) && !selectedOptions?.length) {
-      const failure = 'Choose a value for each option before adding this item.';
+    // Only single-choice groups are mandatory. A product with just optional
+    // multiple-choice groups adds unchanged with an empty selection.
+    if (!productSelectionComplete(product, selectedOptions)) {
+      const failure = 'Choose one value in each required option first.';
       setMessage(failure);
       notify('error', failure);
       return false;

@@ -1,5 +1,8 @@
 import type { Product, SelectedProductOption } from './api';
-import { productIsOutOfStock } from './storefront.ts';
+import {
+  productIsOutOfStock,
+  productRequiresOptionChoice,
+} from './storefront.ts';
 
 export interface CartItem {
   id: string;
@@ -44,6 +47,20 @@ export interface CartCheckout {
 }
 
 export const MAX_CART_QUANTITY = 99;
+
+/**
+ * Whether an add request carries every choice the product requires. A
+ * single-choice group must have a value; a product whose groups are all
+ * multiple-choice add-ons is complete with an empty selection.
+ */
+export function productSelectionComplete(
+  product: Pick<Product, 'options'>,
+  selectedOptions?: readonly SelectedProductOption[] | null,
+): boolean {
+  return (
+    !productRequiresOptionChoice(product) || Boolean(selectedOptions?.length)
+  );
+}
 
 export function productCartLimit(product?: Product) {
   // An item published as out of stock is visible but no longer orderable, the

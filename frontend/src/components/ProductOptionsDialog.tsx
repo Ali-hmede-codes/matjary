@@ -18,7 +18,7 @@ import {
   storeProductPath,
   toggleProductOptionChoice,
 } from '../lib/storefront';
-import { productCartLimit } from '../lib/cart';
+import { productCartLimit, productSelectionComplete } from '../lib/cart';
 import type { ShopCartController } from '../hooks/useShopCart';
 import { ShopImage } from './catalog/primitives';
 
@@ -112,7 +112,7 @@ export function ProductOptionsDialog({
     !limitReached &&
     cartReady &&
     !adding &&
-    (!groups.length || Boolean(selection));
+    productSelectionComplete(product, selection);
 
   useLayoutEffect(() => {
     const element = dialog.current;

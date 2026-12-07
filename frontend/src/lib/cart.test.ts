@@ -8,6 +8,7 @@ import {
   cartErrorMessage,
   checkoutUrl,
   productCartLimit,
+  productSelectionComplete,
 } from './cart.ts';
 
 const store: Store = {
@@ -46,6 +47,48 @@ test('cart quantity limits honour stock, sell-out, and the global cap', () => {
   assert.equal(productCartLimit({ ...product, stockQuantity: 0 }), 0);
   assert.equal(productCartLimit({ ...product, stockQuantity: 3 }), 3);
   assert.equal(productCartLimit({ ...product, stockQuantity: 200 }), 99);
+});
+
+test('only a single-choice option group requires a value before adding', () => {
+  const optional = {
+    options: [
+      {
+        name: 'Extras',
+        multiple: true,
+        values: [{ label: 'More meat', priceCents: '500' }],
+      },
+    ],
+  };
+  assert.equal(productSelectionComplete({ options: null }, null), true);
+  // Optional add-ons may be skipped: nothing selected is a complete order.
+  assert.equal(productSelectionComplete(optional, null), true);
+  assert.equal(productSelectionComplete(optional, []), true);
+  assert.equal(
+    productSelectionComplete(optional, [
+      {
+        name: 'Extras',
+        value: 'More meat',
+        priceCents: '500',
+        multiple: true,
+      },
+    ]),
+    true,
+  );
+  // A required single-choice group still blocks an empty or partial pick.
+  const required = {
+    options: [
+      { name: 'Size', values: [{ label: 'M', priceCents: null }] },
+      ...optional.options,
+    ],
+  };
+  assert.equal(productSelectionComplete(required, null), false);
+  assert.equal(productSelectionComplete(required, []), false);
+  assert.equal(
+    productSelectionComplete(required, [
+      { name: 'Size', value: 'M', priceCents: null },
+    ]),
+    true,
+  );
 });
 
 test('an empty cart lets its first line choose the currency', () => {

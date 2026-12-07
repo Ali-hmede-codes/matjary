@@ -440,6 +440,40 @@ test('multiple-choice prices add to the chosen single price', () => {
   assert.equal(resolveOptionUnitPriceCents('900', selection), '1200');
 });
 
+test('a product with only multiple-choice groups needs no selection', () => {
+  const groups = [
+    {
+      name: 'Extras',
+      multiple: true,
+      values: [
+        { label: 'More meat', priceCents: '500' },
+        { label: 'Pickles', priceCents: null },
+      ],
+    },
+  ];
+  const read = readProductOptions(groups);
+  assert.deepEqual(normalizeSelectedOptions(groups, undefined), []);
+  assert.deepEqual(normalizeSelectedOptions(groups, []), []);
+  assert.equal(
+    resolveOptionUnitPriceCents(
+      '900',
+      normalizeSelectedOptions(groups, undefined),
+      read,
+    ),
+    '900',
+  );
+  assert.equal(
+    resolveOptionUnitPriceCents(
+      '900',
+      normalizeSelectedOptions(groups, [
+        { name: 'Extras', value: 'More meat' },
+      ]),
+      read,
+    ),
+    '1400',
+  );
+});
+
 test('catalogue from-price ignores optional multiple-choice add-ons', () => {
   const options = [
     {

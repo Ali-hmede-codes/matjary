@@ -258,9 +258,10 @@ export class CartsService {
         throw new BadRequestException('Product is not available');
       }
 
-      // Product options are required exactly when the product declares them.
-      // The canonical selection is snapshotted on the cart line so a later
-      // option edit does not rewrite an order that is already in progress.
+      // Single-choice groups are required; multiple-choice groups are optional
+      // add-ons, so sending none is a complete order. The canonical selection is
+      // snapshotted on the cart line so a later option edit does not rewrite an
+      // order that is already in progress.
       const selectedOptions = normalizeSelectedOptions(
         product.options,
         dto.selectedOptions,

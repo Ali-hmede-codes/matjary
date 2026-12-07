@@ -396,7 +396,7 @@ export function StoreProductPage({
               ))}
               {!selectedOptions && (
                 <p className="shop-product-option-hint">
-                  Choose one value in each option to add this item.
+                  Choose one value in each required option to add this item.
                 </p>
               )}
             </div>

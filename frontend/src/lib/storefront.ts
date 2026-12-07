@@ -632,6 +632,17 @@ export function productHasOptions(product: Pick<Product, 'options'>): boolean {
 }
 
 /**
+ * True when the shopper must answer an option group before adding. A
+ * multiple-choice group is an optional add-on: a product whose only groups are
+ * multiple-choice can be added exactly as it is, with an empty selection.
+ */
+export function productRequiresOptionChoice(
+  product: Pick<Product, 'options'>,
+): boolean {
+  return Boolean(product.options?.some((group) => !group.multiple));
+}
+
+/**
  * An owner can publish an item as out of stock ("sold out for now") without
  * hiding it, and a zero stock count means the same thing at checkout.
  */

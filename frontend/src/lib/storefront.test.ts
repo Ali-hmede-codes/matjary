@@ -34,6 +34,7 @@ import {
   productHasPricedOptions,
   productLbpPriceLabel,
   productOptionSelection,
+  productRequiresOptionChoice,
   productPriceLabel,
   optionChoicesPriceCents,
   selectedUnitPriceCents,
@@ -1019,6 +1020,37 @@ test('multiple-choice options stack several values and stay optional', () => {
       ],
     }),
     '900',
+  );
+});
+
+test('a product whose only options are add-ons can be added unchanged', () => {
+  const addOnOnly = {
+    priceCents: '900',
+    options: [
+      {
+        name: 'Extras',
+        multiple: true,
+        values: [
+          { label: 'More bread', priceCents: '100' },
+          { label: 'Pickles', priceCents: null },
+        ],
+      },
+    ],
+  };
+  assert.equal(productRequiresOptionChoice({ options: null }), false);
+  assert.equal(productRequiresOptionChoice(addOnOnly), false);
+  // An empty pick is a complete selection, so the add is allowed.
+  assert.deepEqual(productOptionSelection(addOnOnly, { Extras: [] }), []);
+  assert.equal(selectedUnitPriceCents('900', [], addOnOnly.options), '900');
+  // One required single-choice group makes a value mandatory again.
+  assert.equal(
+    productRequiresOptionChoice({
+      options: [
+        { name: 'Size', values: [{ label: 'M', priceCents: null }] },
+        ...addOnOnly.options,
+      ],
+    }),
+    true,
   );
 });
 

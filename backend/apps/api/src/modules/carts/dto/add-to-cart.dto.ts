@@ -35,8 +35,9 @@ export class AddToCartDto {
   @Length(0, 65535)
   notes?: string | null;
 
-  // Required exactly when the product declares options. The service checks
-  // every group and rejects values that the product no longer offers.
+  // One value per single-choice group; a multiple-choice group is optional and
+  // accepts none. The service checks every group and rejects values that the
+  // product no longer offers.
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
