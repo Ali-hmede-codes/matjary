@@ -21,27 +21,50 @@
 .shop-zigzag-row:nth-child(even) {
   flex-direction: row-reverse;
 }
-/* Without a zero minimum the copy would force the card wider than its grid
-   column and push the photo over the rounded edge. */
+/* The add action leads the copy instead of being pushed to the far edge by its
+   automatic margin. The caption becomes a two-column grid: the action sits in
+   the first column and the title, description and price flow in the second, so
+   the button stays on one side and the text stays beside it. */
 .shop-zigzag-row .shop-item-caption {
+  display: grid;
   flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 16px;
   min-width: 0;
   padding: 0 6px;
 }
-.shop-zigzag-row h3 {
+.shop-zigzag-row .shop-item-caption > h3 {
+  grid-column: 2;
+  grid-row: 1;
   font-size: 17px;
 }
-.shop-zigzag-row .shop-item-caption p {
+.shop-zigzag-row .shop-item-caption > p {
   display: -webkit-box;
   overflow: hidden;
+  grid-column: 2;
+  grid-row: 2;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.shop-zigzag-row .shop-item-bottom {
-  justify-content: flex-start;
-  gap: 14px;
-  padding-top: 10px;
+/* The caption is one grid, so the shared bottom row must not create a second
+   flex box around the price and the action. */
+.shop-zigzag-row .shop-item-caption > .shop-item-bottom {
+  display: contents;
+}
+.shop-zigzag-row .shop-item-caption .shop-add-to-cart,
+.shop-zigzag-row .shop-item-caption .shop-qty-stepper {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  margin-inline-start: 0;
+}
+.shop-zigzag-row .shop-item-caption .price-stack {
+  grid-column: 2;
+  grid-row: 3;
+  padding-top: 8px;
   font-size: 16px;
 }
 .layout-zigzag > .shop-zigzag-row {
@@ -60,11 +83,16 @@
     width: clamp(180px, 25%, 260px);
     aspect-ratio: 16 / 9;
   }
-  .shop-zigzag-row h3 {
+  /* A fixed action column keeps every title starting on the same line, even
+     when one item says "Out of stock" and the next says "Add". */
+  .shop-zigzag-row .shop-item-caption {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .shop-zigzag-row .shop-item-caption > h3 {
     font-size: 16.5px;
   }
-  .shop-zigzag-row .shop-item-bottom {
-    padding-top: 8px;
+  .shop-zigzag-row .shop-item-caption .price-stack {
+    padding-top: 6px;
   }
 }
 @media (max-width: 720px) {
@@ -72,7 +100,10 @@
     gap: 12px;
     padding: 9px;
   }
-  .shop-zigzag-row h3 {
+  .shop-zigzag-row .shop-item-caption {
+    column-gap: 12px;
+  }
+  .shop-zigzag-row .shop-item-caption > h3 {
     font-size: 15px;
   }
 }
