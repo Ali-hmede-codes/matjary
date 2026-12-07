@@ -72,6 +72,7 @@ export function toCartItemResponseDto(
           name: option.name,
           value: option.value,
           priceCents: option.priceCents ?? null,
+          ...(option.multiple ? { multiple: true } : {}),
         }))
       : null,
     lineTotalCents: lineTotal.toString(),

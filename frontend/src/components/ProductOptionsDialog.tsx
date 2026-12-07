@@ -11,11 +11,12 @@ import {
   defaultProductOptionChoices,
   formatProductPrice,
   lbpPriceLabel,
+  optionChoicesPriceCents,
   productCompareAtPriceCents,
   productOptionSelection,
   selectedOptionsKey,
-  selectedUnitPriceCents,
   storeProductPath,
+  toggleProductOptionChoice,
 } from '../lib/storefront';
 import { productCartLimit } from '../lib/cart';
 import type { ShopCartController } from '../hooks/useShopCart';
@@ -32,14 +33,16 @@ function ownPrice(value: ProductOptionValue): string | null {
 
 function initialChoices(
   product: Product,
-  remembered: Record<string, string> | undefined,
-): Record<string, string> {
+  remembered: Record<string, string[]> | undefined,
+): Record<string, string[]> {
   // A remembered value may have been renamed or removed since the last add.
   const kept = (product.options ?? []).flatMap((group) => {
-    const label = remembered?.[group.name];
-    return label && group.values.some((value) => value.label === label)
-      ? [[group.name, label]]
-      : [];
+    const labels = remembered?.[group.name] ?? [];
+    const valid = group.values
+      .filter((value) => labels.includes(value.label))
+      .map((value) => value.label);
+    const choice = group.multiple ? valid : valid.slice(0, 1);
+    return choice.length ? [[group.name, choice]] : [];
   });
   return {
     ...defaultProductOptionChoices(product),
@@ -68,20 +71,21 @@ export function ProductOptionsDialog({
   shopSlug?: string;
   lbpRate?: number | null;
   menuMode?: boolean;
-  rememberedChoices?: Record<string, string>;
-  onAdded: (choices: Record<string, string>) => void;
+  rememberedChoices?: Record<string, string[]>;
+  onAdded: (choices: Record<string, string[]>) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [chosen, setChosen] = useState<Record<string, string>>(() =>
+  const [chosen, setChosen] = useState<Record<string, string[]>>(() =>
     initialChoices(product, rememberedChoices),
   );
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
   const groups = product.options ?? [];
   const selection = productOptionSelection(product, chosen);
-  const unitPriceCents = selectedUnitPriceCents(product.priceCents, selection);
+  // Extras change the total before the shopper confirms anything.
+  const unitPriceCents = optionChoicesPriceCents(product, chosen);
   const unitLbp = lbpPriceLabel(unitPriceCents, product.currency, lbpRate);
   // A chosen value with its own price steps away from the base item's old
   // price; an unpriced value still sells at the base amount and keeps the sale.
@@ -214,11 +218,15 @@ export function ProductOptionsDialog({
             <fieldset className="shop-options-group" key={group.name}>
               <legend>
                 <span className="notranslate">{group.name}</span>
-                <span className="shop-options-required">Required</span>
+                <span className="shop-options-required">
+                  {group.multiple ? 'Optional · pick any' : 'Required'}
+                </span>
               </legend>
               <div className="shop-options-values">
                 {group.values.map((value) => {
-                  const selected = chosen[group.name] === value.label;
+                  const selected = (chosen[group.name] ?? []).includes(
+                    value.label,
+                  );
                   const price = ownPrice(value);
                   return (
                     <button
@@ -227,16 +235,21 @@ export function ProductOptionsDialog({
                       className={selected ? 'is-selected' : undefined}
                       aria-pressed={selected}
                       onClick={() => {
-                        setChosen((current) => ({
-                          ...current,
-                          [group.name]: value.label,
-                        }));
+                        setChosen((current) =>
+                          toggleProductOptionChoice(
+                            product,
+                            current,
+                            group.name,
+                            value.label,
+                          ),
+                        );
                         setError('');
                       }}
                     >
                       <span className="notranslate">{value.label}</span>
                       {price && (
                         <small>
+                          {group.multiple ? '+' : ''}
                           {formatProductPrice(price, product.currency)}
                         </small>
                       )}

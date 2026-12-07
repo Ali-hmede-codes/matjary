@@ -225,10 +225,12 @@ export function AddToCart({
         Out of stock
       </button>
     );
-  // Products with choices never add their base row: the shopper picks a size
-  // or colour first. On a catalogue card that picker is the in-place sheet;
-  // without a provider (the design preview) the old details link stays.
-  if (productHasOptions(product) && !selectedOptions?.length) {
+  // Products with a required choice never add their base row: the shopper
+  // picks a size or colour first. An empty list is a complete choice when every
+  // option is a multiple-choice add-on, so it adds directly. On a catalogue
+  // card the picker is the in-place sheet; without a provider (the design
+  // preview) the old details link stays.
+  if (productHasOptions(product) && selectedOptions === null) {
     const chooseLabel =
       productQuantity > 0
         ? `Choose options for ${product.name}, ${productQuantity} in cart`

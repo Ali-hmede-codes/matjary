@@ -87,6 +87,9 @@ interface OptionValueDraft {
 
 interface OptionGroupDraft {
   name: string;
+  // A multiple-choice group lets the shopper stack values, each adding its own
+  // price to the item instead of replacing the base price.
+  multiple: boolean;
   // Prices are hidden until the owner asks for value-specific prices.
   priced: boolean;
   values: OptionValueDraft[];
@@ -99,6 +102,7 @@ interface OptionValueWrite {
 
 interface OptionGroupWrite {
   name: string;
+  multiple?: boolean;
   values: OptionValueWrite[];
 }
 
@@ -256,6 +260,7 @@ function optionDrafts(
 ): OptionGroupDraft[] {
   return (groups ?? []).map((group) => ({
     name: group.name,
+    multiple: Boolean(group.multiple),
     priced: group.values.some(
       (value) => value.priceCents != null && value.priceCents !== '0',
     ),
@@ -558,8 +563,22 @@ export function ContentEditor({
     if (options.length >= 10) return;
     setOptions((current) => [
       ...current,
-      { name: '', priced: false, values: [{ label: '', price: '' }] },
+      {
+        name: '',
+        multiple: false,
+        priced: false,
+        values: [{ label: '', price: '' }],
+      },
     ]);
+    setOptionsTouched(true);
+    setOptionsError('');
+  }
+  function toggleOptionMultiple(groupIndex: number) {
+    setOptions((current) =>
+      current.map((group, index) =>
+        index === groupIndex ? { ...group, multiple: !group.multiple } : group,
+      ),
+    );
     setOptionsTouched(true);
     setOptionsError('');
   }
@@ -707,21 +726,29 @@ export function ContentEditor({
       if (names.has(nameKey))
         return { groups: null, error: 'Option names must be unique.' };
       names.add(nameKey);
-      groups.push({ name: optionName, values });
+      groups.push({
+        name: optionName,
+        ...(group.multiple ? { multiple: true } : {}),
+        values,
+      });
     }
     if (groups.length > 10)
       return {
         groups: null,
         error: 'A product can have at most 10 options.',
       };
-    const pricedGroups = groups.filter((group) =>
-      group.values.some((value) => value.priceCents !== null),
+    // Only one single-choice group may set absolute prices; multiple-choice
+    // groups are add-ons, so several of them can carry prices.
+    const pricedGroups = groups.filter(
+      (group) =>
+        !group.multiple &&
+        group.values.some((value) => value.priceCents !== null),
     );
     if (pricedGroups.length > 1)
       return {
         groups: null,
         error:
-          'Only one option can set its own prices, such as Size. Leave the other options blank.',
+          'Only one single-choice option can set its own prices, such as Size. Multiple-choice prices are added to the item price.',
       };
     return { groups: groups.length ? groups : null, error: '' };
   }
@@ -1565,8 +1592,10 @@ export function ContentEditor({
                 />
                 Sell choices such as Size or Color
                 <small>
-                  Shoppers pick one value from each option. Prices are optional:
-                  a blank price uses the item’s base price.
+                  Shoppers pick one value from each option, or any number from
+                  an option you mark as multiple. Prices are optional: a
+                  single-choice price replaces the item’s base price, and a
+                  multiple-choice price is added to it.
                 </small>
               </label>
               {optionsOpen && (
@@ -1601,14 +1630,30 @@ export function ContentEditor({
                       <label className="panel-option-price-toggle">
                         <input
                           type="checkbox"
+                          checked={group.multiple}
+                          onChange={() => toggleOptionMultiple(index)}
+                        />
+                        <span>
+                          Allow multiple choices
+                          <small>
+                            Example: extra bread +$1 and extra meat +$5. Every
+                            pick is added to the item price, and picking none
+                            keeps the item as it is.
+                          </small>
+                        </span>
+                      </label>
+                      <label className="panel-option-price-toggle">
+                        <input
+                          type="checkbox"
                           checked={group.priced}
                           onChange={() => toggleOptionPrices(index)}
                         />
                         <span>
                           Set a price for each value
                           <small>
-                            Example: $10 small, $15 medium, $20 large. A blank
-                            price uses the item’s base price.
+                            {group.multiple
+                              ? 'Each price is added to the item price. Example: +$1 extra bread, +$5 extra meat. Leave a blank for a free extra.'
+                              : 'Example: $10 small, $15 medium, $20 large. A blank price uses the item’s base price.'}
                           </small>
                         </span>
                       </label>
@@ -1633,7 +1678,7 @@ export function ContentEditor({
                             </label>
                             {group.priced && (
                               <label className="panel-option-value-price">
-                                Price
+                                {group.multiple ? 'Added price' : 'Price'}
                                 <input
                                   inputMode="decimal"
                                   maxLength={18}

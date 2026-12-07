@@ -20,6 +20,7 @@ import {
   effectiveLimits,
   publicWhere,
   normalizeSelectedOptions,
+  readProductOptions,
   resolveOptionUnitPriceCents,
   selectedOptionsKey,
   WebsiteSettings,
@@ -265,11 +266,13 @@ export class CartsService {
         dto.selectedOptions,
       );
       const optionKey = selectedOptionsKey(selectedOptions);
-      // A value with its own price replaces the product's base price. The
-      // request never supplies prices; they always come from the product.
+      // A single-choice value with its own price replaces the base price; a
+      // multiple-choice value adds its price on top. The request never supplies
+      // prices; they always come from the product.
       const unitPriceCents = resolveOptionUnitPriceCents(
         product.priceCents,
         selectedOptions,
+        readProductOptions(product.options),
       );
 
       const cart = await this.getOrCreateCart(
@@ -734,14 +737,20 @@ export class CartsService {
         `• ${item.productName} x${item.quantity} = ${formattedLineTotal}${formattedLineLbp}`,
       );
       if (item.selectedOptions?.length) {
-        const optionLine = item.selectedOptions
-          .map((option) => {
-            const price =
-              option.priceCents && option.priceCents !== '0'
-                ? ` (${formatCurrency(option.priceCents, currency)})`
-                : '';
-            return `${option.name}: ${option.value}${price}`;
-          })
+        // A multiple-choice group contributes several values with one name;
+        // list them once so the owner reads "Extras: bread, meat".
+        const grouped = new Map<string, string[]>();
+        for (const option of item.selectedOptions) {
+          const price =
+            option.priceCents && option.priceCents !== '0'
+              ? ` (${option.multiple ? '+' : ''}${formatCurrency(option.priceCents, currency)})`
+              : '';
+          const values = grouped.get(option.name) ?? [];
+          values.push(`${option.value}${price}`);
+          grouped.set(option.name, values);
+        }
+        const optionLine = [...grouped.entries()]
+          .map(([name, values]) => `${name}: ${values.join(', ')}`)
           .join(' · ');
         lines.push(`  ${optionLine}`);
       }

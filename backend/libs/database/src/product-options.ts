@@ -1,10 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
 
-// Product choices are small owner-defined lists (size, color, ...). A value may
-// carry its own price that replaces the product's base price (small $10, medium
-// $15, large $20); values without a price fall back to the base price. Prices
-// are stored as BIGINT strings so cents never pass through JavaScript floating
-// point, and a cart line snapshots the chosen values plus their prices.
+// Product choices are small owner-defined lists (size, color, ...). A single
+// choice group picks exactly one value whose price replaces the base price
+// (small $10, medium $15, large $20). A `multiple` group lets the shopper pick
+// any number of values and every priced value adds to the item price (more
+// bread +$1, more meat +$5). Values without a price fall back to the base price
+// (single) or add nothing (multiple). Prices are stored as BIGINT strings so
+// cents never pass through JavaScript floating point, and a cart line snapshots
+// the chosen values plus their prices.
 export interface ProductOptionValue {
   label: string;
   priceCents: string | null;
@@ -12,6 +15,8 @@ export interface ProductOptionValue {
 
 export interface ProductOptionGroup {
   name: string;
+  // Optional so rows saved before multiple choices existed keep their shape.
+  multiple?: boolean;
   values: ProductOptionValue[];
 }
 
@@ -19,6 +24,10 @@ export interface SelectedProductOption {
   name: string;
   value: string;
   priceCents: string | null;
+  // True when the value came from a multiple-choice group: its price was added
+  // to the item instead of replacing it. Cart snapshots keep the flag so the
+  // order can show "+$1" only for real extras.
+  multiple?: boolean;
 }
 
 // Writes may still arrive with legacy string values, e.g. ["S", "M"].
@@ -33,6 +42,8 @@ export type ProductOptionValueInput =
 
 export interface ProductOptionGroupInput {
   name: string;
+  // Absent or false keeps the classic one-value-only group.
+  multiple?: unknown;
   values: readonly ProductOptionValueInput[];
 }
 
@@ -113,7 +124,11 @@ export function readProductOptions(
   const names = new Set<string>();
   for (const rawGroup of input.slice(0, MAX_PRODUCT_OPTION_GROUPS)) {
     if (!rawGroup || typeof rawGroup !== 'object') continue;
-    const record = rawGroup as { name?: unknown; values?: unknown };
+    const record = rawGroup as {
+      name?: unknown;
+      multiple?: unknown;
+      values?: unknown;
+    };
     if (typeof record.name !== 'string') continue;
     const name = cleanText(record.name);
     if (!name || name.length > MAX_PRODUCT_OPTION_NAME) continue;
@@ -132,7 +147,11 @@ export function readProductOptions(
     }
     if (!values.length) continue;
     names.add(nameKey);
-    groups.push({ name, values });
+    groups.push(
+      record.multiple === true
+        ? { name, multiple: true, values }
+        : { name, values },
+    );
   }
   return groups.length ? groups : null;
 }
@@ -150,9 +169,10 @@ export function normalizeProductOptions(
     invalid(`A product can have at most ${MAX_PRODUCT_OPTION_GROUPS} options`);
   const groups: ProductOptionGroup[] = [];
   const names = new Set<string>();
-  // Unit price is resolved from the first priced selection, so two priced
-  // groups would make the result depend on option order. Reject that instead.
-  let pricedGroup: string | null = null;
+  // A single-choice priced value replaces the base price, so two of those
+  // groups would make the result depend on option order; reject that. Priced
+  // multiple-choice groups are add-ons and may repeat.
+  let pricedSingleGroup: string | null = null;
   for (const group of input) {
     if (
       !group ||
@@ -160,6 +180,9 @@ export function normalizeProductOptions(
       !Array.isArray(group.values)
     )
       invalid('Product options are invalid');
+    if (group.multiple !== undefined && typeof group.multiple !== 'boolean')
+      invalid('Product options are invalid');
+    const multiple = group.multiple === true;
     const name = cleanText(group.name);
     if (!name || name.length > MAX_PRODUCT_OPTION_NAME)
       invalid(
@@ -185,22 +208,24 @@ export function normalizeProductOptions(
       invalid(
         `Each option can have at most ${MAX_PRODUCT_OPTION_VALUES} values`,
       );
-    if (values.some((value) => value.priceCents !== null)) {
-      if (pricedGroup !== null)
+    if (!multiple && values.some((value) => value.priceCents !== null)) {
+      if (pricedSingleGroup !== null)
         invalid(
-          'Only one option can set its own prices; leave the other options blank',
+          'Only one single-choice option can set its own prices; multiple-choice prices are added to the item price',
         );
-      pricedGroup = name;
+      pricedSingleGroup = name;
     }
-    groups.push({ name, values });
+    groups.push(multiple ? { name, multiple: true, values } : { name, values });
   }
   return groups;
 }
 
 /**
  * Validates a shopper's choice against the product's current options and
- * returns it in the product's group order. Prices always come from the
- * product, never from the request, so a client cannot choose its own price.
+ * returns it in the product's group/value order. A single-choice group needs
+ * exactly one value; a multiple-choice group accepts any number of values and
+ * none at all (no extras). Prices always come from the product, never from the
+ * request, so a client cannot choose its own price.
  */
 export function normalizeSelectedOptions(
   productOptions: unknown,
@@ -211,12 +236,15 @@ export function normalizeSelectedOptions(
     if (input?.length) invalid('This product does not have options');
     return null;
   }
-  if (!input?.length) invalid('Choose a value for each option');
-  if (input.length > MAX_PRODUCT_OPTION_GROUPS)
+  // A multiple-choice group can add several entries for one name.
+  if (
+    (input?.length ?? 0) >
+    MAX_PRODUCT_OPTION_GROUPS * MAX_PRODUCT_OPTION_VALUES
+  )
     invalid('Too many selected options');
 
-  const chosen = new Map<string, string>();
-  for (const option of input) {
+  const chosen = new Map<string, Set<string>>();
+  for (const option of input ?? []) {
     if (
       !option ||
       typeof option.name !== 'string' ||
@@ -226,38 +254,86 @@ export function normalizeSelectedOptions(
     const name = cleanText(option.name);
     const value = cleanText(option.value);
     const key = name.toLocaleLowerCase('en-US');
-    if (!name || !value || chosen.has(key))
-      invalid('Choose exactly one value for each option');
-    chosen.set(key, value);
+    if (!name || !value) invalid('The selected options are invalid');
+    const labels = chosen.get(key) ?? new Set<string>();
+    if (labels.has(value)) invalid('Choose each value only once');
+    labels.add(value);
+    chosen.set(key, labels);
   }
-  if (chosen.size !== groups.length) invalid('Choose a value for each option');
+  const known = new Set(
+    groups.map((group) => group.name.toLocaleLowerCase('en-US')),
+  );
+  for (const key of chosen.keys())
+    if (!known.has(key)) invalid('The selected option is not available');
 
-  return groups.map((group) => {
-    const value = chosen.get(group.name.toLocaleLowerCase('en-US'));
-    const optionValue = group.values.find((entry) => entry.label === value);
-    if (!value || !optionValue) invalid('The selected option is not available');
-    return {
+  const selection: SelectedProductOption[] = [];
+  for (const group of groups) {
+    const labels = chosen.get(group.name.toLocaleLowerCase('en-US'));
+    if (group.multiple) {
+      // Extras are optional: sending none keeps the item exactly as it is.
+      let matched = 0;
+      for (const value of group.values) {
+        if (!labels?.has(value.label)) continue;
+        matched += 1;
+        selection.push({
+          name: group.name,
+          value: value.label,
+          priceCents: value.priceCents,
+          multiple: true,
+        });
+      }
+      if (matched !== (labels?.size ?? 0))
+        invalid('The selected option is not available');
+      continue;
+    }
+    const only = labels?.size === 1 ? [...labels][0] : undefined;
+    if (!only) invalid('Choose exactly one value for each option');
+    const value = group.values.find((entry) => entry.label === only);
+    if (!value) invalid('The selected option is not available');
+    selection.push({
       name: group.name,
-      value: optionValue.label,
-      priceCents: optionValue.priceCents,
-    };
-  });
+      value: value.label,
+      priceCents: value.priceCents,
+    });
+  }
+  return selection;
 }
 
 /**
- * A chosen value with its own price replaces the product's base price; an
- * unpriced value keeps the base price. Writes allow only one priced group, so
- * the first priced selection is unambiguous. The client mirrors this rule.
+ * A chosen single-choice value with its own price replaces the product's base
+ * price; a chosen multiple-choice value adds its price instead. Writes allow
+ * only one priced single-choice group, so that absolute price is unambiguous.
+ * Callers that pass no groups keep the legacy replace-only behaviour. The
+ * client mirrors this rule.
  */
 export function resolveOptionUnitPriceCents(
   basePriceCents: string,
   selected: readonly SelectedProductOption[] | null | undefined,
+  options?: readonly ProductOptionGroup[] | null,
 ): string {
-  for (const option of selected ?? []) {
-    if (option.priceCents && /^\d+$/u.test(option.priceCents))
-      return option.priceCents;
+  const priced = (selected ?? []).filter(
+    (option) => option.priceCents && /^\d+$/u.test(option.priceCents),
+  );
+  if (!priced.length) return basePriceCents;
+  if (!options) return priced[0]!.priceCents!;
+
+  const multipleNames = new Set(
+    options
+      .filter((group) => group.multiple)
+      .map((group) => group.name.toLocaleLowerCase('en-US')),
+  );
+  let absolute: bigint | null = null;
+  let extra = 0n;
+  for (const option of priced) {
+    const price = BigInt(option.priceCents!);
+    if (multipleNames.has(option.name.toLocaleLowerCase('en-US')))
+      extra += price;
+    else if (absolute === null) absolute = price;
   }
-  return basePriceCents;
+  if (absolute === null && !/^\d+$/u.test(basePriceCents))
+    return basePriceCents;
+  const base = absolute ?? BigInt(basePriceCents);
+  return (base + extra).toString();
 }
 
 /**
@@ -270,8 +346,11 @@ export function productFromPriceCents(
   options: readonly ProductOptionGroup[] | null | undefined,
 ): string {
   let lowest: bigint | null = null;
-  let allPriced = Boolean(options?.length);
+  // Multiple-choice prices are optional add-ons: choosing none reaches the
+  // base (or single-choice) price, so they never raise the minimum.
+  let allPriced = (options ?? []).some((group) => !group.multiple);
   for (const group of options ?? []) {
+    if (group.multiple) continue;
     for (const value of group.values) {
       if (value.priceCents && /^\d+$/u.test(value.priceCents)) {
         const cents = BigInt(value.priceCents);

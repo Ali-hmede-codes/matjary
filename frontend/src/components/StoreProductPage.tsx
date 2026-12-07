@@ -19,6 +19,7 @@ import {
   formatProductPrice,
   lbpPriceLabel,
   lbpRateFor,
+  optionChoicesPriceCents,
   productCompareAtPriceCents,
   productDiscountPercent,
   productFromPriceCents,
@@ -29,6 +30,7 @@ import {
   storePath,
   storePresentation,
   storeProductPath,
+  toggleProductOptionChoice,
 } from '../lib/storefront';
 import { productCartLimit } from '../lib/cart';
 import { brandingUrl } from '../lib/website';
@@ -57,7 +59,7 @@ export function StoreProductPage({
 }) {
   const { settings } = useWebsiteSettings(false, true);
   const [imageIndex, setImageIndex] = useState(0);
-  const [chosenOptions, setChosenOptions] = useState<Record<string, string>>(
+  const [chosenOptions, setChosenOptions] = useState<Record<string, string[]>>(
     {},
   );
   const storeQuery = useQuery({
@@ -215,32 +217,21 @@ export function StoreProductPage({
   const selectedOptions = optionGroups.length
     ? productOptionSelection(product, chosenOptions)
     : null;
-  // Update the headline price as soon as a value with its own price is picked,
-  // even before every group is complete.
-  const chosenPriceCents = optionGroups.reduce<string | null>(
-    (found, group) => {
-      if (found) return found;
-      const value = group.values.find(
-        (entry) => entry.label === chosenOptions[group.name],
-      );
-      return value?.priceCents && /^\d+$/u.test(value.priceCents)
-        ? value.priceCents
-        : null;
-    },
-    null,
-  );
-  const displayPriceCents = chosenPriceCents ?? product.priceCents;
+  // The headline updates as values are picked: a single-choice price replaces
+  // the base amount and every multiple-choice price adds on top.
+  const displayPriceCents = optionChoicesPriceCents(product, chosenOptions);
   const lbpRate = lbpRateFor(settings.lbpExchangeRate, store);
   const displayPriceLbp = lbpPriceLabel(
     displayPriceCents,
     product.currency,
     lbpRate,
   );
-  // A value with its own price replaces the base amount, and the old price
-  // belongs to that base item only, so it steps aside for the chosen value.
-  const compareAtPriceCents = chosenPriceCents
-    ? null
-    : productCompareAtPriceCents(product);
+  // The old price belongs to the base item only, so it steps aside once the
+  // chosen values change the amount.
+  const compareAtPriceCents =
+    displayPriceCents === product.priceCents
+      ? productCompareAtPriceCents(product)
+      : null;
   const discountPercent = compareAtPriceCents
     ? productDiscountPercent(product)
     : null;
@@ -348,12 +339,15 @@ export function StoreProductPage({
                 >
                   <legend>
                     <span className="notranslate">{group.name}</span>
-                    <span className="shop-option-required">Required</span>
+                    <span className="shop-option-required">
+                      {group.multiple ? 'Optional · pick any' : 'Required'}
+                    </span>
                   </legend>
                   <div className="shop-product-option-values">
                     {group.values.map((value) => {
-                      const selected =
-                        chosenOptions[group.name] === value.label;
+                      const selected = (
+                        chosenOptions[group.name] ?? []
+                      ).includes(value.label);
                       const valueLbp =
                         value.priceCents && value.priceCents !== '0'
                           ? lbpPriceLabel(
@@ -369,15 +363,20 @@ export function StoreProductPage({
                           className={selected ? 'is-selected' : undefined}
                           aria-pressed={selected}
                           onClick={() =>
-                            setChosenOptions((current) => ({
-                              ...current,
-                              [group.name]: value.label,
-                            }))
+                            setChosenOptions((current) =>
+                              toggleProductOptionChoice(
+                                product,
+                                current,
+                                group.name,
+                                value.label,
+                              ),
+                            )
                           }
                         >
                           <span className="notranslate">{value.label}</span>
                           {value.priceCents && value.priceCents !== '0' && (
                             <small>
+                              {group.multiple ? '+' : ''}
                               {formatProductPrice(
                                 value.priceCents,
                                 product.currency,

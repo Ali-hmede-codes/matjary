@@ -95,6 +95,9 @@ export interface ProductOptionValue {
 
 export interface ProductOptionGroup {
   name: string;
+  // A multiple-choice group lets the shopper pick any number of values; every
+  // priced value is added to the item price. Missing means one value only.
+  multiple?: boolean;
   values: ProductOptionValue[];
 }
 
@@ -102,6 +105,9 @@ export interface SelectedProductOption {
   name: string;
   value: string;
   priceCents: string | null;
+  // True when the value came from a multiple-choice group, so its price was
+  // added to the item instead of replacing it.
+  multiple?: boolean;
 }
 
 /** Out of stock stays published: it is shown, but it cannot be bought. */

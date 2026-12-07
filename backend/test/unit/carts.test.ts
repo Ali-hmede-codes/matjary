@@ -289,6 +289,63 @@ test('checkout reads each distinct product once across option lines', async () =
   assert.equal(calls.cartUpdate, 1);
 });
 
+test('multiple-choice add-ons are priced into the cart line', async () => {
+  const { service } = cartFixture({
+    cart: activeCart(),
+    items: [],
+    products: [
+      product({
+        priceCents: '900',
+        options: [
+          {
+            name: 'Bread',
+            values: [{ label: 'White', priceCents: '1200' }],
+          },
+          {
+            name: 'Extras',
+            multiple: true,
+            values: [
+              { label: 'More bread', priceCents: '100' },
+              { label: 'More meat', priceCents: '500' },
+            ],
+          },
+        ],
+      }),
+    ],
+  });
+  const cart = await service.addItem(
+    'shop',
+    {
+      productId: 'product-1',
+      quantity: 1,
+      selectedOptions: [
+        { name: 'Bread', value: 'White' },
+        { name: 'Extras', value: 'More bread' },
+        { name: 'Extras', value: 'More meat' },
+      ],
+    } as never,
+    undefined,
+    'visitor-a',
+  );
+  // 1200 (chosen bread) + 100 + 500 (stacked extras).
+  assert.equal(cart.items[0]?.unitPriceCents, '1800');
+  assert.deepEqual(cart.items[0]?.selectedOptions, [
+    { name: 'Bread', value: 'White', priceCents: '1200' },
+    {
+      name: 'Extras',
+      value: 'More bread',
+      priceCents: '100',
+      multiple: true,
+    },
+    {
+      name: 'Extras',
+      value: 'More meat',
+      priceCents: '500',
+      multiple: true,
+    },
+  ]);
+});
+
 test('a pound cart prints whole pounds without a pinned .00 tail', async () => {
   const { service } = cartFixture({
     cart: activeCart({ currency: 'LBP' }),

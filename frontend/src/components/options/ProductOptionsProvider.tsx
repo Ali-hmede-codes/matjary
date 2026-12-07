@@ -36,7 +36,7 @@ export function ProductOptionsProvider({
   children: ReactNode;
 }) {
   const [selected, setSelected] = useState<Product | null>(null);
-  const lastChoices = useRef(new Map<string, Record<string, string>>());
+  const lastChoices = useRef(new Map<string, Record<string, string[]>>());
   const openedSlug = useRef<string | null>(null);
   const openedFromSlug = useRef(false);
 

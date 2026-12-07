@@ -15,6 +15,7 @@ import {
 import { assetUrl, type Product, type Store } from '../lib/api';
 import {
   formatProductPrice,
+  groupSelectedOptions,
   lbpPriceLabel,
   storeMediaUrl,
 } from '../lib/storefront';
@@ -296,24 +297,30 @@ export function ShopCart({
                         )}
                         {item.selectedOptions?.length ? (
                           <p className="shop-cart-item-options">
-                            {item.selectedOptions.map((option) => (
-                              <span
-                                className="notranslate"
-                                key={`${option.name}:${option.value}`}
-                              >
-                                {option.name}: <strong>{option.value}</strong>
-                                {option.priceCents &&
-                                  option.priceCents !== '0' && (
-                                    <em>
-                                      +
-                                      {formatProductPrice(
-                                        option.priceCents,
-                                        cart.currency,
-                                      )}
-                                    </em>
-                                  )}
-                              </span>
-                            ))}
+                            {groupSelectedOptions(item.selectedOptions).map(
+                              (group) => (
+                                <span className="notranslate" key={group.name}>
+                                  {group.name}:{' '}
+                                  {group.values.map((option, index) => (
+                                    <span key={option.value}>
+                                      {index ? ', ' : ''}
+                                      <strong>{option.value}</strong>
+                                      {option.multiple &&
+                                        option.priceCents &&
+                                        option.priceCents !== '0' && (
+                                          <em>
+                                            +
+                                            {formatProductPrice(
+                                              option.priceCents,
+                                              cart.currency,
+                                            )}
+                                          </em>
+                                        )}
+                                    </span>
+                                  ))}
+                                </span>
+                              ),
+                            )}
                           </p>
                         ) : null}
                         {item.notes && (

@@ -1,5 +1,6 @@
 import type {
   Product,
+  ProductOptionGroup,
   ProductStatus,
   SelectedProductOption,
   Store,
@@ -648,29 +649,33 @@ export const productStatusLabel: Record<ProductStatus, string> = {
   out_of_stock: 'Out of stock',
 };
 
-/** True when at least one option value sets its own price. */
+/** True when at least one single-choice value sets its own price. */
 export function productHasPricedOptions(
   product: Pick<Product, 'options'>,
 ): boolean {
   return Boolean(
-    product.options?.some((group) =>
-      group.values.some(
-        (value) => value.priceCents != null && value.priceCents !== '0',
-      ),
+    product.options?.some(
+      (group) =>
+        !group.multiple &&
+        group.values.some(
+          (value) => value.priceCents != null && value.priceCents !== '0',
+        ),
     ),
   );
 }
 
 /**
- * Lowest price a shopper can reach. Every value with its own price is a
- * candidate; the base price stays reachable while any value is unpriced.
+ * Lowest price a shopper can reach. Priced single-choice values are candidates
+ * and the base price stays reachable while one is unpriced. Multiple-choice
+ * prices are optional add-ons, so choosing none never raises the minimum.
  */
 export function productFromPriceCents(
   product: Pick<Product, 'options' | 'priceCents'>,
 ): string {
   let lowest: bigint | null = null;
-  let allPriced = Boolean(product.options?.length);
+  let allPriced = (product.options ?? []).some((group) => !group.multiple);
   for (const group of product.options ?? []) {
+    if (group.multiple) continue;
     for (const value of group.values) {
       if (value.priceCents && /^\d+$/u.test(value.priceCents)) {
         const cents = BigInt(value.priceCents);
@@ -688,16 +693,82 @@ export function productFromPriceCents(
   return lowest.toString();
 }
 
-/** A chosen value with its own price replaces the product's base price. */
+/**
+ * A chosen single-choice value replaces the product's base price; a chosen
+ * multiple-choice value adds its price. Legacy callers without the product's
+ * groups keep the replace-only behaviour.
+ */
 export function selectedUnitPriceCents(
   basePriceCents: string,
   options?: readonly SelectedProductOption[] | null,
+  productOptions?: readonly ProductOptionGroup[] | null,
 ): string {
-  for (const option of options ?? []) {
-    if (option.priceCents && /^\d+$/u.test(option.priceCents))
-      return option.priceCents;
+  const priced = (options ?? []).filter(
+    (option) => option.priceCents && /^\d+$/u.test(option.priceCents),
+  );
+  if (!priced.length) return basePriceCents;
+  if (!productOptions) return priced[0]!.priceCents!;
+  const multipleNames = new Set(
+    productOptions
+      .filter((group) => group.multiple)
+      .map((group) => group.name.toLocaleLowerCase('en-US')),
+  );
+  let absolute: bigint | null = null;
+  let extra = 0n;
+  for (const option of priced) {
+    const price = BigInt(option.priceCents!);
+    if (multipleNames.has(option.name.toLocaleLowerCase('en-US')))
+      extra += price;
+    else if (absolute === null) absolute = price;
   }
-  return basePriceCents;
+  if (absolute === null && !/^\d+$/u.test(basePriceCents))
+    return basePriceCents;
+  return ((absolute ?? BigInt(basePriceCents)) + extra).toString();
+}
+
+/**
+ * The current price for the values chosen so far, even before every required
+ * single choice is made. The product page uses it to update the headline while
+ * the shopper is still picking.
+ */
+export function optionChoicesPriceCents(
+  product: Pick<Product, 'priceCents' | 'options'>,
+  chosen: Record<string, readonly string[] | undefined>,
+): string {
+  let absolute: bigint | null = null;
+  let extra = 0n;
+  for (const group of product.options ?? []) {
+    const labels = chosen[group.name] ?? [];
+    if (!labels.length) continue;
+    for (const value of group.values) {
+      if (!labels.includes(value.label)) continue;
+      if (!value.priceCents || !/^\d+$/u.test(value.priceCents)) continue;
+      const price = BigInt(value.priceCents);
+      if (group.multiple) extra += price;
+      else if (absolute === null) absolute = price;
+    }
+  }
+  if (!/^\d+$/u.test(product.priceCents)) {
+    return absolute?.toString() ?? product.priceCents;
+  }
+  return ((absolute ?? BigInt(product.priceCents)) + extra).toString();
+}
+
+/**
+ * One entry per option name, with every selected value in product order. A
+ * multiple-choice group contributes several values under one name, so the cart
+ * reads "Extras: More bread, More meat" instead of repeating the name.
+ */
+export function groupSelectedOptions(
+  options?: readonly SelectedProductOption[] | null,
+): { name: string; values: SelectedProductOption[] }[] {
+  const grouped = new Map<string, SelectedProductOption[]>();
+  for (const option of options ?? []) {
+    const values = grouped.get(option.name) ?? [];
+    values.push(option);
+    grouped.set(option.name, values);
+  }
+  return [...grouped.entries()].map(([name, values]) => ({ name, values }));
 }
 
 /** Stable signature that separates cart lines sharing a product. */
@@ -717,33 +788,53 @@ export function selectedOptionsKey(
 
 /**
  * The fast default for a product's option sheet: the first value of every
- * group. A shopper who wants the usual order can add in one tap, and a first
- * value with its own price updates the total before any interaction.
+ * single-choice group, and no extra for multiple-choice groups. A shopper who
+ * wants the usual order can add in one tap, and a first value with its own
+ * price updates the total before any interaction.
  */
 export function defaultProductOptionChoices(
   product: Pick<Product, 'options'>,
-): Record<string, string> {
+): Record<string, string[]> {
   // fromEntries keeps every owner-supplied name (even "__proto__") an own data
   // property instead of touching the object's prototype.
   return Object.fromEntries(
     (product.options ?? []).flatMap((group) => {
+      if (group.multiple) return [[group.name, [] as string[]]];
       const first = group.values[0];
-      return first ? [[group.name, first.label]] : [];
+      return first ? [[group.name, [first.label]]] : [];
     }),
   );
 }
 
-/** Returns the chosen values in product order, or null while incomplete. */
+/**
+ * Returns the chosen values in product/value order, or null while a required
+ * single-choice group is unanswered. A multiple-choice group with no pick is
+ * simply no extra, so it never blocks the add.
+ */
 export function productOptionSelection(
   product: Pick<Product, 'options'>,
-  chosen: Record<string, string | undefined>,
+  chosen: Record<string, readonly string[] | undefined>,
 ): SelectedProductOption[] | null {
   const groups = product.options ?? [];
   if (!groups.length) return null;
   const selection: SelectedProductOption[] = [];
   for (const group of groups) {
-    const chosenLabel = chosen[group.name];
-    const value = group.values.find((entry) => entry.label === chosenLabel);
+    const labels = chosen[group.name] ?? [];
+    if (group.multiple) {
+      for (const value of group.values)
+        if (labels.includes(value.label))
+          selection.push({
+            name: group.name,
+            value: value.label,
+            priceCents: value.priceCents,
+            multiple: true,
+          });
+      continue;
+    }
+    const only = labels.length === 1 ? labels[0] : undefined;
+    const value = only
+      ? group.values.find((entry) => entry.label === only)
+      : undefined;
     if (!value) return null;
     selection.push({
       name: group.name,
@@ -752,6 +843,30 @@ export function productOptionSelection(
     });
   }
   return selection;
+}
+
+/**
+ * One tap on an option value. A single-choice group replaces its value; a
+ * multiple-choice group toggles it, because extras are optional and stack.
+ */
+export function toggleProductOptionChoice(
+  product: Pick<Product, 'options'>,
+  chosen: Record<string, string[]>,
+  groupName: string,
+  label: string,
+): Record<string, string[]> {
+  const group = (product.options ?? []).find(
+    (entry) => entry.name === groupName,
+  );
+  const current = chosen[groupName] ?? [];
+  const known = group?.values.some((value) => value.label === label);
+  if (!group || !known) return { ...chosen, [groupName]: [...current] };
+  const next = group.multiple
+    ? current.includes(label)
+      ? current.filter((value) => value !== label)
+      : [...current, label]
+    : [label];
+  return { ...chosen, [groupName]: next };
 }
 
 /** Live input helper: keeps a trailing dash while the owner is still typing. */

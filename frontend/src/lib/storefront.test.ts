@@ -7,6 +7,7 @@ import {
   findCategoryBySlug,
   formatLbpPrice,
   formatProductPrice,
+  groupSelectedOptions,
   lbpPriceLabel,
   lbpRateFor,
   linkCompareAtPriceCents,
@@ -29,9 +30,14 @@ import {
   productCategoryKey,
   productCompareAtPriceCents,
   productDiscountPercent,
+  productFromPriceCents,
+  productHasPricedOptions,
   productLbpPriceLabel,
   productOptionSelection,
   productPriceLabel,
+  optionChoicesPriceCents,
+  selectedUnitPriceCents,
+  toggleProductOptionChoice,
   slugDraft,
   sizedMediaKey,
   storeCategoryPath,
@@ -819,11 +825,11 @@ test('product option selection stays complete and in product order', () => {
   };
   assert.equal(productOptionSelection(product, {}), null);
   assert.equal(
-    productOptionSelection(product, { Size: 'M', Color: 'Green' }),
+    productOptionSelection(product, { Size: ['M'], Color: ['Green'] }),
     null,
   );
   assert.deepEqual(
-    productOptionSelection(product, { Color: 'Blue', Size: 'M' }),
+    productOptionSelection(product, { Color: ['Blue'], Size: ['M'] }),
     [
       { name: 'Size', value: 'M', priceCents: '200' },
       { name: 'Color', value: 'Blue', priceCents: '100' },
@@ -831,7 +837,7 @@ test('product option selection stays complete and in product order', () => {
   );
 });
 
-test('the option sheet preselects one value per group for a one-tap add', () => {
+test('the option sheet preselects one value per single-choice group', () => {
   assert.deepEqual(defaultProductOptionChoices({ options: null }), {});
   assert.deepEqual(
     defaultProductOptionChoices({
@@ -852,7 +858,167 @@ test('the option sheet preselects one value per group for a one-tap add', () => 
         },
       ],
     }),
-    { Size: 'S', Color: 'Red' },
+    { Size: ['S'], Color: ['Red'] },
+  );
+  // Extras start unselected so a one-tap add never charges for them.
+  assert.deepEqual(
+    defaultProductOptionChoices({
+      options: [
+        { name: 'Size', values: [{ label: 'S', priceCents: null }] },
+        {
+          name: 'Extras',
+          multiple: true,
+          values: [{ label: 'More meat', priceCents: '500' }],
+        },
+      ],
+    }),
+    { Size: ['S'], Extras: [] },
+  );
+});
+
+test('multiple-choice options stack several values and stay optional', () => {
+  const product = {
+    priceCents: '900',
+    options: [
+      {
+        name: 'Bread',
+        values: [
+          { label: 'White', priceCents: '1200' },
+          { label: 'Whole wheat', priceCents: '1400' },
+        ],
+      },
+      {
+        name: 'Extras',
+        multiple: true,
+        values: [
+          { label: 'More bread', priceCents: '100' },
+          { label: 'More meat', priceCents: '500' },
+          { label: 'Pickles', priceCents: null },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(
+    productOptionSelection(product, {
+      Bread: ['White'],
+      Extras: ['More meat', 'More bread'],
+    }),
+    [
+      { name: 'Bread', value: 'White', priceCents: '1200' },
+      {
+        name: 'Extras',
+        value: 'More bread',
+        priceCents: '100',
+        multiple: true,
+      },
+      {
+        name: 'Extras',
+        value: 'More meat',
+        priceCents: '500',
+        multiple: true,
+      },
+    ],
+  );
+  // No extras is still a complete order for the required Bread group.
+  assert.deepEqual(
+    productOptionSelection(product, { Bread: ['White'], Extras: [] }),
+    [{ name: 'Bread', value: 'White', priceCents: '1200' }],
+  );
+  // A missing required single-choice group still blocks the add.
+  assert.equal(
+    productOptionSelection(product, { Extras: ['More meat'] }),
+    null,
+  );
+  // The price replaces for the single group and adds for the stacked extras.
+  const selection = productOptionSelection(product, {
+    Bread: ['White'],
+    Extras: ['More bread', 'More meat'],
+  });
+  assert.ok(selection);
+  assert.equal(
+    selectedUnitPriceCents('900', selection, product.options),
+    '1800',
+  );
+  assert.equal(
+    optionChoicesPriceCents(product, {
+      Bread: ['White'],
+      Extras: ['More bread', 'More meat'],
+    }),
+    '1800',
+  );
+  // Extras change the headline as they are ticked, before the pick is complete.
+  assert.equal(
+    optionChoicesPriceCents(product, { Extras: ['More meat'] }),
+    '1400',
+  );
+  // A single-choice tap replaces, a multiple-choice tap toggles.
+  const single = toggleProductOptionChoice(product, {}, 'Bread', 'Whole wheat');
+  assert.deepEqual(single.Bread, ['Whole wheat']);
+  const opened = toggleProductOptionChoice(
+    product,
+    single,
+    'Extras',
+    'More meat',
+  );
+  assert.deepEqual(opened.Extras, ['More meat']);
+  const closed = toggleProductOptionChoice(
+    product,
+    opened,
+    'Extras',
+    'More meat',
+  );
+  assert.deepEqual(closed.Extras, []);
+  // Stacked values read as one option name in the cart.
+  assert.deepEqual(groupSelectedOptions(selection), [
+    {
+      name: 'Bread',
+      values: [{ name: 'Bread', value: 'White', priceCents: '1200' }],
+    },
+    {
+      name: 'Extras',
+      values: [
+        {
+          name: 'Extras',
+          value: 'More bread',
+          priceCents: '100',
+          multiple: true,
+        },
+        {
+          name: 'Extras',
+          value: 'More meat',
+          priceCents: '500',
+          multiple: true,
+        },
+      ],
+    },
+  ]);
+  // Optional add-ons never turn the catalogue label into "from" or lower it.
+  assert.equal(productHasPricedOptions(product), true);
+  assert.equal(productFromPriceCents(product), '1200');
+  assert.equal(
+    productHasPricedOptions({
+      options: [
+        {
+          name: 'Extras',
+          multiple: true,
+          values: [{ label: 'More meat', priceCents: '500' }],
+        },
+      ],
+    }),
+    false,
+  );
+  assert.equal(
+    productFromPriceCents({
+      priceCents: '900',
+      options: [
+        {
+          name: 'Extras',
+          multiple: true,
+          values: [{ label: 'More meat', priceCents: '500' }],
+        },
+      ],
+    }),
+    '900',
   );
 });
 
