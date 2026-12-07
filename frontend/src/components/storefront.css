@@ -3,7 +3,7 @@
    discovery feed never downloads them.
    Import order is the cascade: the shell and banner base rules come first, then
    the menu/detail refinements and the product-section grids that build on them,
-   and finally the branch panel. */
+   and finally the branch browser dialog. */
 @import './StorePage.css';
 @import './StorePostWall.css';
 @import './StoreMenu.css';

@@ -92,16 +92,10 @@
 .shop-topbar a,
 .shop-footer a,
 .shop-location,
-.shop-socials a,
-.shop-contact > a,
-.shop-contact > p {
+.shop-socials a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-.shop-contact a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .shop-platform {
   font-size: 17px;
@@ -385,75 +379,101 @@
   line-height: 1.5;
   text-align: start;
 }
+/* The hero's branch button opens the branch browser dialog. Two lines keep the
+   branch count and what the dialog offers legible without a wide pill. */
 .shop-location-toggle {
-  min-height: 44px;
-  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 7px 13px 7px 8px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: 20px;
   background: var(--surface);
   color: var(--ink);
-}
-.shop-location-toggle > span:first-of-type {
-  min-width: 0;
 }
 .shop-location-toggle:hover {
   border-color: var(--ink);
 }
-.shop-map-label {
-  flex-shrink: 0;
-  font-weight: 650;
+.shop-location-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 12px;
+  background: var(--accent-wash);
+  color: var(--primary);
 }
-.shop-location-toggle[aria-expanded='true'] .shop-map-chevron {
-  transform: rotate(180deg);
-}
-.shop-map-panel {
-  grid-column: 2 / -1;
+.shop-location-copy {
+  display: grid;
+  gap: 1px;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--shop-radius);
-  background: var(--surface);
+}
+.shop-location-copy strong {
   overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.shop-map-panel[hidden] {
-  display: none;
-}
-.shop-map-heading {
-  padding: 16px 18px;
-}
-.shop-map-heading h2 {
-  font-size: 16px;
-}
-.shop-map-heading p {
-  margin-top: 5px;
+.shop-location-copy small {
+  overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.shop-map-panel iframe {
-  display: block;
-  width: 100%;
-  height: 300px;
-  border: 0;
-  background: var(--wash);
+.shop-location-toggle .shop-map-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
 }
-.shop-map-footer {
+/* Today's opening state beside the shop name. The detail may wrap inside its
+   own chip so the shop name keeps the width the fitter measured. */
+.shop-hero-open {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  /* The pill never shrinks or wraps; neighbouring text yields instead. */
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f1f1ee;
+  color: #6d746d;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: normal;
+}
+.shop-hero-open > .shop-state-dot {
+  margin-top: 3px;
+}
+.shop-hero-open-copy {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 18px;
-  color: var(--muted);
-  font-size: 11px;
+  align-items: baseline;
+  gap: 2px 5px;
+  min-width: 0;
 }
-.shop-map-footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.shop-hero-open-copy strong {
+  font-weight: inherit;
+  /* "Open now" stays one word pair; only the hour detail may wrap. */
+  white-space: nowrap;
+}
+.shop-hero-open-copy small {
+  color: inherit;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+.shop-hero-open.is-open {
+  background: #e9f5ec;
+  color: #246b40;
 }
 .shop-nav {
   position: sticky;
@@ -929,62 +949,6 @@
 .shop-location-toggle:focus-visible {
   outline-color: var(--ink);
 }
-.shop-contact-panel {
-  grid-column: 2 / -1;
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--shop-radius);
-  background: var(--surface);
-  scroll-margin-top: 80px;
-}
-.shop-contact-panel[hidden] {
-  display: none;
-}
-.shop-contact-panel:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-}
-.shop-contact-panel h2 {
-  margin-bottom: 18px;
-  font-size: 17px;
-  letter-spacing: -0.3px;
-}
-.shop-contact {
-  max-width: 640px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  line-height: 1.6;
-}
-.shop-contact > a {
-  min-height: 44px;
-  font-size: 13px;
-}
-.shop-contact > p {
-  margin: 0;
-  font-size: 13px;
-}
-.shop-hours {
-  width: 100%;
-  margin: 6px 0 0;
-  font-size: 12px;
-}
-.shop-hours > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-.shop-hours dt {
-  text-transform: capitalize;
-}
-.shop-hours dd {
-  margin: 0;
-  color: var(--muted);
-}
 .shop-footer {
   padding: 0
     max(var(--shop-gutter), calc((100% - var(--shop-content-width)) / 2));
@@ -1150,6 +1114,16 @@
     padding: 4px 8px;
     font-size: 10px;
   }
+  /* The pill shares the name's second line, so phones drop the secondary hour
+     detail and tighten the padding to stay beside the category pill. */
+  .shop-hero-open {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+  .shop-hero-open-copy small {
+    display: none;
+  }
   .shop-intro h1 .store-verified-badge svg {
     width: 23px;
     height: 23px;
@@ -1163,23 +1137,8 @@
     font-size: 11px;
   }
   .shop-location-toggle {
-    padding: 9px 10px;
-    gap: 6px;
-  }
-  .shop-map-panel,
-  .shop-contact-panel {
-    grid-column: 1 / -1;
-  }
-  /* The stacked grid has no row gap, so expanded panels need their own space. */
-  .shop-profile > .shop-contact-panel,
-  .shop-profile > .shop-map-panel {
-    margin-top: 14px;
-  }
-  .shop-contact-panel {
-    padding: 20px;
-  }
-  .shop-map-panel iframe {
-    height: 260px;
+    padding: 7px 11px 7px 7px;
+    gap: 8px;
   }
   .shop-nav {
     gap: 26px;

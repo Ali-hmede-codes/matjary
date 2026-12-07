@@ -1,224 +1,319 @@
-.storefront .shop-branches-panel {
-  position: relative;
+/* The branch browser behind the hero's location button. The native <dialog>
+   owns the focus trap and Escape key; this file paints the split desktop
+   layout and the full-screen phone sheet. */
+.shop-branches-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(1060px, calc(100vw - 48px));
+  height: min(760px, calc(100dvh - 56px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
   padding: 0;
   overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 40px 100px #0c171240;
+}
+.shop-branches-dialog::backdrop {
+  background: #101816a6;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.shop-branches-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface);
 }
 .shop-branches-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'heading toolbar close';
+  align-items: center;
+  gap: 12px 18px;
+  flex-shrink: 0;
+  padding: 16px 18px 16px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.shop-branches-heading {
+  grid-area: heading;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 22px;
-  /* The right inset reserves the corner for the close button. */
-  padding: 26px 78px 0 26px;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.shop-branches-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 16px;
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+.shop-branches-titles {
+  min-width: 0;
 }
 .shop-branches-eyebrow {
-  margin-bottom: 7px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 750;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.15em;
+  line-height: 1.4;
   text-transform: uppercase;
 }
 .shop-branches-head h2 {
-  margin-bottom: 7px;
-  font-size: clamp(20px, 2vw, 26px);
-  letter-spacing: -0.6px;
+  margin: 0;
+  outline: none;
+  font-size: 23px;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
 }
-.shop-branches-lede {
-  max-width: 560px;
+.shop-branches-sub {
+  margin-top: 2px;
+  overflow: hidden;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.7;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.shop-branches-tools {
+.shop-branches-toolbar {
+  grid-area: toolbar;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  flex-shrink: 0;
 }
-/* Pinned to the panel's top-right corner, not part of the action row, so it
-   never sits under "Find nearest branch" on a phone. */
-.shop-branches-close-icon {
-  position: absolute;
-  top: 14px;
-  inset-inline-end: 14px;
-  z-index: 2;
+.shop-branches-near {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--primary) 82%, var(--ink));
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12.5px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.shop-branches-near:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, var(--ink));
+}
+.shop-branches-near:disabled {
+  opacity: 0.75;
+}
+.shop-branches-close {
+  grid-area: close;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--ink) 12%, var(--surface));
+  border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink);
 }
-.shop-branches-close-icon:hover {
-  border-color: color-mix(in srgb, var(--ink) 32%, var(--surface));
-  background: var(--accent-wash);
+.shop-branches-close:hover {
+  border-color: color-mix(in srgb, var(--ink) 30%, var(--surface));
+  background: var(--wash);
+}
+/* The nearest result stays a thin strip between the header and the scroll
+   panes, so it remains visible while the shopper compares branches. */
+.shop-branches-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 12px 22px 0;
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.shop-branches-notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.shop-branches-notice.is-error {
+  border: 1px solid #e8d3b8;
+  background: #fff8ea;
+  color: #73541d;
+}
+.shop-branches-notice.is-nearest {
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--line));
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: color-mix(in srgb, var(--primary) 75%, var(--ink));
+}
+.shop-branches-notice strong {
+  color: var(--ink);
+  font-weight: 750;
+}
+.shop-branches-body {
+  display: grid;
+  grid-template-columns: minmax(0, 342px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* One location needs no list: the details take the whole dialog, and the
+   reading column stays narrow enough for the hours to scan. */
+@media (min-width: 861px) {
+  .shop-branches-body.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shop-branches-body.is-single .shop-branches-list {
+    display: none;
+  }
+  .shop-branches-body.is-single .shop-branch-detail {
+    padding-inline: max(26px, calc((100% - 760px) / 2));
+  }
+}
+.shop-branches-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 12px 18px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-inline-end: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ink) 2.5%, var(--surface));
+}
+.shop-branches-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 4px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.shop-branches-list-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .shop-geo-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 11px;
+  gap: 5px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 10%, var(--surface));
   color: color-mix(in srgb, var(--primary) 78%, var(--ink));
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
 }
-.shop-near-me {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 10px 15px;
-  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line));
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 650;
-}
-.shop-near-me:hover:not(:disabled) {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
-}
-.shop-near-me:disabled {
-  opacity: 0.7;
-}
-.shop-geo-note {
-  margin: 14px 26px 0;
-  padding: 10px 13px;
-  border: 1px solid color-mix(in srgb, #b2802e 24%, var(--line));
-  border-radius: 11px;
-  background: #fff8ea;
-  color: #73541d;
-  font-size: 11px;
-  line-height: 1.6;
-}
-/* Names the branch the visitor's coordinates resolved to, so the "nearest"
-   badge on the card is never the only cue. */
-.shop-geo-result {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 14px 26px 0;
-  padding: 10px 13px;
-  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
-  color: color-mix(in srgb, var(--primary) 72%, var(--ink));
-  font-size: 12px;
-  line-height: 1.6;
-}
-.shop-geo-result svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.shop-geo-result strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-.shop-branch-grid {
+.shop-branch-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding: 20px 26px 26px;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.shop-branch-picker {
-  display: none;
-  margin: 16px 26px 0;
-  padding: 13px;
-  border: 1px solid color-mix(in srgb, var(--ink) 9%, var(--surface));
+.shop-branch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 76px;
+  padding: 11px 11px 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, var(--surface));
   border-radius: 16px;
   background: var(--surface);
-}
-.shop-branch-picker label {
-  display: grid;
-  gap: 7px;
-}
-.shop-branch-picker label > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.shop-branch-select {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.shop-branch-select select {
-  appearance: none;
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 42px 10px 13px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--wash);
   color: var(--ink);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  text-align: start;
+  transition:
+    border-color 0.16s,
+    background-color 0.16s,
+    box-shadow 0.16s;
 }
-.shop-branch-select svg {
-  position: absolute;
-  inset-inline-end: 13px;
-  color: var(--muted);
-  pointer-events: none;
+.shop-branch-row:hover {
+  border-color: color-mix(in srgb, var(--ink) 22%, var(--surface));
 }
-.shop-branch-picker small {
-  color: var(--muted);
-  font-size: 10px;
+.shop-branch-row.is-nearest {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--surface));
 }
-.shop-branch-grid.is-single {
-  grid-template-columns: minmax(0, 1fr);
+.shop-branch-row.is-active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
-.shop-branch-card {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  min-width: 0;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--ink) 9%, var(--surface));
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 6px 22px color-mix(in srgb, var(--ink) 3%, transparent);
-}
-/* The branch the visitor's position resolved to keeps a brand frame, so it is
-   findable at a glance even when every card is on screen. */
-.shop-branch-card.is-nearest {
-  border-color: color-mix(in srgb, var(--primary) 42%, var(--surface));
-  box-shadow: 0 10px 26px color-mix(in srgb, var(--primary) 14%, transparent);
-}
-.shop-branch-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.shop-branch-head > div:first-child {
+.shop-branch-row-body {
+  display: grid;
+  gap: 4px;
+  flex: 1;
   min-width: 0;
 }
-.shop-branch-head h3 {
+.shop-branch-row-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  margin: 0 0 6px;
-  font-size: 17px;
-  letter-spacing: -0.35px;
-  line-height: 1.35;
+  gap: 5px;
+}
+.shop-branch-row-title strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: -0.15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.shop-branch-row-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.shop-branch-row-address > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.shop-branch-row-address svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.shop-branch-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+}
+.shop-branch-row-meta .shop-branch-state {
+  padding: 3px 7px;
+  font-size: 9.5px;
+}
+.shop-branch-row-meta .shop-branch-state-copy small {
+  display: none;
+}
+.shop-branch-row-arrow {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.shop-branch-row.is-active .shop-branch-row-arrow {
+  color: var(--primary);
 }
 .shop-branch-main {
   display: inline-flex;
@@ -232,9 +327,10 @@
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
-/* Solid brand chip: the nearest result must read even when three cards share
-   the screen on desktop. */
+/* Solid brand chip: the nearest result must read even when several branches
+   share the screen. */
 .shop-branch-nearest {
   display: inline-flex;
   align-items: center;
@@ -248,32 +344,11 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
-.shop-branch-address {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.shop-branch-address svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-.shop-branch-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
-}
 .shop-branch-distance {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: var(--accent-wash);
   color: var(--ink);
@@ -327,28 +402,99 @@
   background: #f1f1ee;
   color: #6d746d;
 }
+.shop-branch-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 26px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.shop-branch-back {
+  display: none;
+}
+.shop-branch-sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.shop-branch-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.shop-branch-detail-kicker {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.shop-branch-detail-title h3 {
+  margin: 0;
+  outline: none;
+  font-size: clamp(22px, 2.2vw, 28px);
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.shop-branch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: 100%;
+}
+.shop-branch-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.shop-branch-address svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
 .shop-branch-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
+  margin-top: 18px;
 }
 .shop-branch-action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 12px;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 15px;
   border: 1px solid color-mix(in srgb, var(--ink) 12%, var(--surface));
-  border-radius: 999px;
+  border-radius: 13px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.2;
 }
 .shop-branch-action:hover {
   border-color: color-mix(in srgb, var(--ink) 30%, var(--surface));
   background: var(--accent-wash);
+}
+.shop-branch-action.is-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.shop-branch-action.is-primary:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--ink));
 }
 .shop-branch-action.is-whatsapp {
   border-color: #bfe1c9;
@@ -361,325 +507,299 @@
 }
 .shop-branch-today {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
+  margin-top: 18px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
 }
 .shop-branch-hours {
-  border-top: 1px solid color-mix(in srgb, var(--ink) 7%, var(--surface));
-  padding-top: 10px;
+  margin-top: 20px;
 }
-.shop-branch-hours summary {
+.shop-branch-hours h4 {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 650;
-  cursor: pointer;
-  list-style: none;
-}
-.shop-branch-hours summary::-webkit-details-marker {
-  display: none;
-}
-.shop-branch-hours .shop-branch-chevron {
-  margin-inline-start: auto;
-  transition: transform 0.2s ease;
-}
-.shop-branch-hours[open] .shop-branch-chevron {
-  transform: rotate(180deg);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
 }
 .shop-branch-hours dl {
-  margin: 0;
-  padding: 2px 0 0;
+  margin: 9px 0 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
 }
 .shop-branch-hours dl > div {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 6px 8px;
-  border-radius: 7px;
+  gap: 10px 16px;
+  padding: 7px 10px;
+  border-radius: 9px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .shop-branch-hours dl > div.is-today {
   background: var(--accent-wash);
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 700;
 }
 .shop-branch-hours dt {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 .shop-branch-hours dt span {
-  padding: 2px 5px;
+  padding: 2px 6px;
   border-radius: 999px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .shop-branch-hours dd {
   margin: 0;
   text-align: end;
+  font-variant-numeric: tabular-nums;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
 }
-.shop-branch-map-wrap {
-  border-top: 1px solid color-mix(in srgb, var(--ink) 7%, var(--surface));
-  padding-top: 8px;
+.shop-branch-map {
+  margin: 22px 0 0;
 }
-.shop-branch-map-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 650;
-  text-align: start;
-}
-.shop-branch-map-toggle svg:last-child {
-  margin-inline-start: auto;
-  transition: transform 0.2s ease;
-}
-.shop-branch-map-toggle svg:last-child.is-open {
-  transform: rotate(180deg);
-}
-.shop-branch-map-wrap iframe {
+.shop-branch-map iframe {
   display: block;
   width: 100%;
-  height: 220px;
-  margin-top: 8px;
+  height: 250px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--wash);
+}
+.shop-branch-map figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.shop-branch-map figcaption a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+  font-weight: 700;
 }
 .shop-branches-empty {
   display: grid;
+  place-content: center;
   justify-items: center;
-  gap: 8px;
-  padding: 40px 26px;
+  gap: 9px;
+  flex: 1;
+  padding: 40px 24px;
   text-align: center;
-  color: var(--muted);
+}
+.shop-branches-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  background: var(--accent-wash);
+  color: var(--primary);
 }
 .shop-branches-empty h3 {
-  color: var(--ink);
-  font-size: 17px;
+  font-size: 19px;
+  letter-spacing: -0.4px;
 }
 .shop-branches-empty p {
-  max-width: 430px;
-  font-size: 12px;
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 12.5px;
   line-height: 1.7;
+}
+.shop-branches-empty .primary-button {
+  margin-top: 6px;
 }
 .shop-branches-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 52px;
-  padding: 4px 26px 14px;
+  flex-shrink: 0;
+  min-height: 50px;
+  padding: 6px 22px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
   color: var(--muted);
   font-size: 10px;
 }
-.shop-branches-close {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
+.shop-branches-foot-close {
+  min-height: 40px;
   padding: 4px 0;
   color: var(--ink);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 700;
 }
-.shop-hero-open {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 30px;
-  /* The pill never shrinks or wraps; neighbouring text yields instead. */
-  flex: 0 0 auto;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: #f1f1ee;
-  color: #6d746d;
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1.4;
-  white-space: normal;
-}
-.shop-hero-open > .shop-state-dot {
-  margin-top: 3px;
-}
-.shop-hero-open-copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 5px;
-  min-width: 0;
-}
-.shop-hero-open-copy strong {
-  font-weight: inherit;
-  /* "Open now" stays one word pair; only the hour detail may wrap. */
-  white-space: nowrap;
-}
-.shop-hero-open-copy small {
-  color: inherit;
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1.4;
-  opacity: 0.85;
-}
-.shop-hero-open.is-open {
-  background: #e9f5ec;
-  color: #246b40;
-}
-.shop-branches-panel :is(button, a, summary, input):focus-visible {
-  outline: 2px solid var(--ink);
+.shop-branches-dialog :is(button, a):focus-visible {
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
-@media (max-width: 900px) {
-  .shop-branch-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .shop-branch-picker {
-    display: grid;
-    gap: 6px;
-  }
-  .shop-branch-card {
-    display: none;
-  }
-  .shop-branch-card.is-active {
-    display: flex;
-  }
-  .shop-branches-panel:not([hidden]) {
-    animation: shop-branches-tap-in 0.22s ease-out;
-  }
-}
-@keyframes shop-branches-tap-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (max-width: 700px) {
-  .shop-branch-picker {
-    margin: 14px 18px 0;
-    padding: 12px;
+@media (max-width: 860px) {
+  .shop-branches-dialog {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: 100%;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
   }
   .shop-branches-head {
-    flex-direction: column;
-    gap: 14px;
-    padding: 22px 18px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'heading close'
+      'toolbar toolbar';
+    gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 12px;
   }
-  /* The close button floats in the corner, so only the copy steps aside. */
-  .shop-branches-head > div:first-child {
-    padding-inline-end: 46px;
+  .shop-branches-heading {
+    gap: 10px;
   }
-  .shop-branches-close-icon {
-    top: 10px;
-    inset-inline-end: 10px;
+  .shop-branches-mark {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 14px;
   }
-  .shop-branches-tools {
-    justify-content: flex-start;
+  .shop-branches-head h2 {
+    font-size: 20px;
+    letter-spacing: -0.5px;
+  }
+  .shop-branches-sub {
+    font-size: 11.5px;
+  }
+  .shop-branches-toolbar {
     width: 100%;
   }
-  .shop-near-me {
+  .shop-branches-near {
     width: 100%;
-    justify-content: center;
+    min-height: 48px;
+    font-size: 13px;
   }
-  .shop-geo-note,
-  .shop-geo-result {
-    margin-inline: 18px;
+  .shop-branches-close {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
   }
-  .shop-branch-grid {
-    padding: 16px 18px 20px;
-    gap: 12px;
+  .shop-branches-notice {
+    margin: 10px 14px 0;
   }
-  .shop-branch-card {
-    padding: 16px;
+  .shop-branches-body {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .shop-branch-head {
-    flex-direction: column;
-    gap: 8px;
+  .shop-branches-list {
+    padding: 10px 14px 18px;
+    border-inline-end: 0;
+  }
+  .shop-branch-detail {
+    display: none;
+    padding: 14px 16px 24px;
+  }
+  .shop-branches-body.is-detail .shop-branches-list {
+    display: none;
+  }
+  .shop-branches-body.is-detail .shop-branch-detail {
+    display: flex;
+  }
+  .shop-branch-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 40px;
+    margin: -4px 0 8px;
+    padding: 0;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .shop-branch-detail-title h3 {
+    font-size: 23px;
   }
   .shop-branch-chips {
     justify-content: flex-start;
   }
-  .shop-branch-today {
-    align-items: flex-start;
-    font-size: 12px;
-  }
-  .shop-branch-state {
-    font-size: 11px;
-  }
-  .shop-branch-state-copy small {
-    font-size: 10px;
-  }
-  .shop-branch-hours dt span {
-    font-size: 9px;
-  }
-  /* Phones get full-width hour rows so a long range never clips against the
-     day label or the rounded card edge. */
-  .shop-branch-hours dl > div {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 4px 12px;
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-  /* The pill shares the name's line, so phones drop the secondary hour detail
-     and tighten the padding to stay beside the category pill. */
-  .shop-hero-open {
-    flex: 0 0 auto;
-    padding: 4px 8px;
-    font-size: 10px;
-  }
-  .shop-hero-open-copy small {
-    display: none;
-  }
   .shop-branch-action {
     flex: 1 1 auto;
-    justify-content: center;
+  }
+  .shop-branch-action.is-primary {
+    flex-basis: 100%;
+  }
+  .shop-branch-map iframe {
+    height: 230px;
   }
   .shop-branches-foot {
-    padding-inline: 18px;
+    padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
   }
 }
-@media (max-width: 420px) {
-  .shop-branch-hours dl > div {
-    grid-template-columns: minmax(0, 1fr);
+/* Tablets keep the full-screen sheet but not the phone's edge-to-edge line
+   lengths: the content column stays readable while the panes still fill the
+   screen. */
+@media (min-width: 700px) and (max-width: 860px) {
+  .shop-branches-head,
+  .shop-branches-list,
+  .shop-branch-detail,
+  .shop-branches-foot {
+    padding-inline: max(20px, calc((100% - 680px) / 2));
   }
-  .shop-branch-hours dd {
-    padding-inline-start: 0;
-    text-align: start;
+  .shop-branches-notice {
+    margin-inline: max(14px, calc((100% - 680px) / 2));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shop-branches-dialog[open] {
+    animation: shop-branches-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes shop-branches-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .shop-branches-dialog[open] {
+    animation: shop-branches-sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes shop-branches-sheet-in {
+    from {
+      transform: translateY(28px);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shop-branches-panel {
-    animation: none;
-  }
-  .shop-branch-hours .shop-branch-chevron,
-  .shop-branch-map-toggle svg:last-child {
+  .shop-branch-row,
+  .shop-branch-action {
     transition: none;
   }
 }

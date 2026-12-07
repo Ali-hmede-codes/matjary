@@ -201,9 +201,7 @@ export function StorePage({ slug }: { slug: string | null }) {
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
   const [focusSearch, setFocusSearch] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
-  const [contactOpen, setContactOpen] = useState(false);
-  const [focusContact, setFocusContact] = useState(false);
-  const contactDetails = useRef<HTMLElement>(null);
+  const [branchesOpen, setBranchesOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [postNotice, setPostNotice] = useState('');
   const [favoriteNotice, setFavoriteNotice] = useState('');
@@ -445,13 +443,6 @@ export function StorePage({ slug }: { slug: string | null }) {
     setFocusSearch(false);
   }, [activeTab, focusSearch]);
 
-  useEffect(() => {
-    if (!focusContact || !contactOpen) return;
-    contactDetails.current?.scrollIntoView({ block: 'nearest' });
-    contactDetails.current?.focus({ preventScroll: true });
-    setFocusContact(false);
-  }, [contactOpen, focusContact]);
-
   const home = '/';
   const posts = postsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   // The grid and the viewer page through one de-duplicated list, so the tile a
@@ -624,9 +615,8 @@ export function StorePage({ slug }: { slug: string | null }) {
         mainBranch?.name ||
         'Shop location';
 
-  function openContactDetails() {
-    setContactOpen(true);
-    setFocusContact(true);
+  function openBranches() {
+    setBranchesOpen(true);
   }
 
   // Closing the sheet leaves the shop URL clean, so a refresh does not reopen an
@@ -931,24 +921,24 @@ export function StorePage({ slug }: { slug: string | null }) {
                           <button
                             type="button"
                             className="shop-location shop-location-toggle shop-glass"
-                            aria-expanded={contactOpen}
-                            aria-controls="shop-contact-details"
-                            onClick={() =>
-                              contactOpen
-                                ? setContactOpen(false)
-                                : openContactDetails()
-                            }
+                            aria-haspopup="dialog"
+                            onClick={() => openBranches()}
                           >
-                            <MapPin size={16} aria-hidden="true" />
-                            <span className="notranslate" dir="auto">
-                              {locationLabel}
+                            <span
+                              className="shop-location-icon"
+                              aria-hidden="true"
+                            >
+                              <MapPin size={17} />
                             </span>
-                            <span className="shop-map-label">
-                              {contactOpen
-                                ? 'Hide details'
-                                : branches.length > 1
-                                  ? 'View branches'
-                                  : 'View details'}
+                            <span className="shop-location-copy">
+                              <strong className="notranslate" dir="auto">
+                                {locationLabel}
+                              </strong>
+                              <small>
+                                {branches.length > 1
+                                  ? 'Hours, map & directions'
+                                  : 'Hours, map & contact'}
+                              </small>
                             </span>
                             <ChevronDown
                               className="shop-map-chevron"
@@ -960,12 +950,6 @@ export function StorePage({ slug }: { slug: string | null }) {
                       </div>
                     )}
                   </div>
-                  <ShopBranches
-                    store={store}
-                    open={contactOpen}
-                    onClose={() => setContactOpen(false)}
-                    panelRef={contactDetails}
-                  />
                 </div>
               </section>
               {storeQuery.isError && (
@@ -1482,9 +1466,12 @@ export function StorePage({ slug }: { slug: string | null }) {
             }}
             onContact={() => {
               cart.setOpen(false);
-              openContactDetails();
+              openBranches();
             }}
           />
+        )}
+        {branchesOpen && store && (
+          <ShopBranches store={store} onClose={() => setBranchesOpen(false)} />
         )}
         {selectedPost && store && activeTab === 'posts' && (
           <PostDialog
