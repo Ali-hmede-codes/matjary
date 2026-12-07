@@ -1,8 +1,11 @@
 import { storeProductPath } from '../../../lib/storefront';
 import type { CatalogGrid, CatalogGridProps, CatalogItemProps } from '../types';
 import {
-  ItemCaption,
+  AddToCart,
+  PriceLabels,
+  ProductDescription,
   ProductLink,
+  ProductName,
   SaleBadge,
   ShopImage,
   StockBadge,
@@ -13,7 +16,9 @@ import {
 
 /**
  * Zigzag: a magazine row. The photo and the copy swap sides on every other
- * item, so a short menu reads like a spread instead of a list of cards.
+ * item, so a short menu reads like a spread instead of a list of cards. The
+ * action sits on the outer edge and the copy sits beside the photo, which keeps
+ * the wide row balanced instead of leaving one side of the card empty.
  */
 function ZigzagRow({
   product,
@@ -39,13 +44,16 @@ function ZigzagRow({
         <SaleBadge product={product} />
         <StockBadge product={product} cart={cart} />
       </ProductLink>
-      <ItemCaption
-        product={product}
-        cart={cart}
-        href={href}
-        lbpRate={lbpRate}
-        showDescriptions={showDescriptions}
-      />
+      <div className="shop-zigzag-caption">
+        <div className="shop-zigzag-copy">
+          <ProductName product={product} href={href} />
+          <ProductDescription product={product} visible={showDescriptions} />
+          <PriceLabels product={product} lbpRate={lbpRate} />
+        </div>
+        <div className="shop-zigzag-action">
+          <AddToCart product={product} cart={cart} chooseHref={href} />
+        </div>
+      </div>
     </article>
   );
 }
