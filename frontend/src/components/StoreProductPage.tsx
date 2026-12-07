@@ -94,7 +94,9 @@ export function StoreProductPage({
         signal,
       ),
     enabled: Boolean(store) && !restaurant,
-    staleTime: 5 * 60_000,
+    // The category tabs beside the product follow the owner's live order.
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   // The product endpoint is slug-global; a shop URL must never render an item
   // that belongs to a different shop.

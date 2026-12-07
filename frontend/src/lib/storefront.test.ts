@@ -554,6 +554,15 @@ test('public category counts drop empty and duplicate sections', () => {
       },
     ],
   );
+  // The saved menu position wins even when the payload arrives out of order.
+  assert.deepEqual(
+    categoryIndexGroups([
+      { id: 'b', name: 'Drinks', productCount: 1, sortOrder: 2 },
+      { id: 'a', name: 'Mains', productCount: 2, sortOrder: 0 },
+      { id: 'c', name: 'Desserts', productCount: 3, sortOrder: 1 },
+    ]).map((group) => group.key),
+    ['a', 'c', 'b'],
+  );
 });
 
 test('shop images preserve opaque keys and reject unsafe URLs', () => {

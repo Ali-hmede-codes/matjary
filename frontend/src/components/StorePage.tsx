@@ -315,7 +315,11 @@ export function StorePage({ slug }: { slug: string | null }) {
         signal,
       ),
     enabled: Boolean(store) && productsSectionEnabled,
-    staleTime: 5 * 60_000,
+    // The owner can reorder categories at any moment, and a five-minute-old
+    // list shows the chips in the old order. Re-read it on every shop visit;
+    // the payload is one small list.
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   const postsQuery = useInfiniteQuery({
     queryKey: ['storefront-posts', slug],

@@ -648,6 +648,11 @@ function CategoryManager({
 
   async function refresh() {
     await client.invalidateQueries({ queryKey: ['categories', slug] });
+    // The storefront caches its own chip list; the owner's shop page must show
+    // a new order, name or picture without waiting for a reload.
+    await client.invalidateQueries({
+      queryKey: ['storefront-categories', slug],
+    });
     changed();
   }
 

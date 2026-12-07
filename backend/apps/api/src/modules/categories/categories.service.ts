@@ -121,6 +121,20 @@ export class CategoriesService {
       throw new NotFoundException('Store not found');
   }
 
+  /**
+   * Owner positions decide the menu. Rows saved before positions existed can
+   * share one, so creation order keeps those ties in the order the owner added
+   * them instead of leaving them to a database collation.
+   */
+  private categoryOrder() {
+    return {
+      sortOrder: 'ASC' as const,
+      createdAt: 'ASC' as const,
+      name: 'ASC' as const,
+      id: 'ASC' as const,
+    };
+  }
+
   async listPublic(slug: string): Promise<CategoryListResponseDto> {
     try {
       const store = await this.publicStore(slug);
@@ -129,7 +143,7 @@ export class CategoriesService {
       const [items, counts, uncategorized] = await Promise.all([
         this.categories.find({
           where: { storeId: store.id },
-          order: { sortOrder: 'ASC', name: 'ASC' },
+          order: this.categoryOrder(),
         }),
         this.productCounts(store.id, true),
         this.products.count({
@@ -166,7 +180,7 @@ export class CategoriesService {
       const [items, counts, limits] = await Promise.all([
         this.categories.find({
           where: { storeId: store.id },
-          order: { sortOrder: 'ASC', name: 'ASC' },
+          order: this.categoryOrder(),
         }),
         this.productCounts(store.id),
         effectiveLimits(this.stores.manager, access.ownerId),
@@ -213,7 +227,7 @@ export class CategoriesService {
             );
           const last = await manager.findOne(StoreCategory, {
             where: { storeId: store.id },
-            order: { sortOrder: 'DESC' },
+            order: { sortOrder: 'DESC', createdAt: 'DESC' },
           });
           // The picture must be a READY variant the worker produced for this
           // shop; a client-supplied key from another shop is refused.
@@ -315,7 +329,7 @@ export class CategoriesService {
           const store = await this.ownedStore(manager, slug, userId);
           const categories = await manager.find(StoreCategory, {
             where: { storeId: store.id },
-            order: { sortOrder: 'ASC', name: 'ASC', id: 'ASC' },
+            order: this.categoryOrder(),
           });
           const from = categories.findIndex(
             (category) => category.id === categoryId,

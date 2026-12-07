@@ -61,7 +61,10 @@ export function StoreCategoryPage({
         signal,
       ),
     enabled: Boolean(store),
-    staleTime: 5 * 60_000,
+    // Category order and names are owner-editable; never render a tab row from
+    // a cached list that predates the latest change.
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   const groups = categoryIndexGroups(
     categoriesQuery.data?.items ?? [],

@@ -778,15 +778,21 @@ export function productCategoryName(
 }
 
 export function categoryIndexGroups(
-  categories: Pick<
+  categories: (Pick<
     StoreCategory,
     'id' | 'name' | 'productCount' | 'imageKey' | 'imageUrl'
-  >[],
+  > & { sortOrder?: number })[],
   uncategorized = 0,
 ): MenuCategoryGroup[] {
+  // The API already answers in the owner's order, but the menu chips are the
+  // one place where a cached or reordered payload is obvious, so the saved
+  // position is applied again here. A missing position keeps the given order.
+  const ordered = categories.some((category) => category.sortOrder != null)
+    ? [...categories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    : categories;
   const seen = new Set<string>();
   const groups: MenuCategoryGroup[] = [];
-  for (const category of categories) {
+  for (const category of ordered) {
     const key = category.id?.trim();
     const name = category.name?.trim();
     if (!key || !name || seen.has(key)) continue;
