@@ -8,7 +8,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, QueryFailedError, IsNull, In } from 'typeorm';
+import { Repository, QueryFailedError, In } from 'typeorm';
 import {
   Store,
   StoreCategory,
@@ -24,6 +24,7 @@ import {
   SECTION_DISABLED_CODE,
   ownerWhere,
   publicWhere,
+  publicVisibilitySql,
   PUBLIC_PRODUCT_STATUSES,
   isPublicProductStatus,
   lockOwnerContent,
@@ -71,25 +72,45 @@ export class ProductsService {
     categoryId?: string,
   ): Promise<ProductListResponseDto> {
     try {
-      const where: Record<string, unknown> = { ...publicWhere('product') };
-      if (storeId) where.storeId = storeId;
-      if (statuses?.length) where.status = In([...statuses]);
-      if (category) where.category = category;
+      const query = this.products
+        .createQueryBuilder('product')
+        .leftJoinAndSelect('product.categoryRef', 'category')
+        .where(publicVisibilitySql('product', 'product'));
+      if (storeId) query.andWhere('product.storeId = :storeId', { storeId });
+      if (statuses?.length)
+        query.andWhere('product.status IN (:...statuses)', {
+          statuses: [...statuses],
+        });
+      if (category)
+        query.andWhere('product.category = :category', { category });
       // Category pages filter on the owner-defined category row so only that
       // section is transferred, instead of the whole catalogue. "uncategorized"
       // keeps older products without a category reachable.
       if (categoryId)
-        where.categoryId =
-          categoryId === 'uncategorized' ? IsNull() : categoryId;
+        query.andWhere(
+          categoryId === 'uncategorized'
+            ? 'product.categoryId IS NULL'
+            : 'product.categoryId = :categoryId',
+          categoryId === 'uncategorized' ? {} : { categoryId },
+        );
 
-      const [items, total] = await this.products.findAndCount({
-        where,
-        relations: ['categoryRef'],
-        order: { sortOrder: 'ASC', createdAt: 'DESC' },
-        take: limit,
-        skip: offset,
-      });
+      // The menu reads in the owner's category order and every page must be a
+      // prefix of it: each request carries the earliest sections first, so
+      // loading another page never inserts a section above one already shown.
+      // The product order stays inside a section. Uncategorised rows belong to
+      // the closing "More items" group, so a null position sorts last; the
+      // selected alias is what TypeORM needs to order joined rows by it.
+      query
+        .addSelect('(category.sortOrder IS NULL)', 'categoryIsNull')
+        .orderBy('categoryIsNull', 'ASC')
+        .addOrderBy('category.sortOrder', 'ASC')
+        .addOrderBy('product.sortOrder', 'ASC')
+        .addOrderBy('product.createdAt', 'DESC')
+        .addOrderBy('product.id', 'ASC')
+        .skip(offset)
+        .take(limit);
 
+      const [items, total] = await query.getManyAndCount();
       return {
         items: items.map((item) => toProductResponseDto(item)),
         total,
