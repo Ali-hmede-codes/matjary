@@ -79,9 +79,43 @@ jobs:
         working-directory: backend
         run: npm run build
 
+  frontend:
+    name: Frontend (typecheck, format, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Check formatting
+        working-directory: frontend
+        run: npm run format:check
+
+      - name: Run unit tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build the website
+        working-directory: frontend
+        run: npm run build
+
   cd:
     name: CD (deploy to VPS)
-    needs: ci
+    needs: [ci, frontend]
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
     environment: production

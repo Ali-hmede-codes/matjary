@@ -1,0 +1,343 @@
+/* The live shop preview shares the storefront's own stylesheets. This file
+   only owns the stage shell, the narrow sidebar variant, and the full-screen
+   review dialog. Nothing here re-implements a shop layout: the real components
+   paint the page. */
+
+.design-preview-stage {
+  /* `.app` reserves a full viewport for the feed; the preview is a fragment. */
+  min-height: 0;
+  background: var(--wash);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.design-preview-stage .shop-main {
+  padding-bottom: 8px;
+}
+.design-preview-stage .shop-section {
+  padding: 26px 0 34px;
+}
+
+/* ---------- Narrow sidebar variant ----------
+   The page is rendered in a ~280px column, while the browser viewport is a
+   desktop one. These few rules make the hero and the densest grids look like
+   the phone layout the same design gets on a real phone; the full-screen dialog
+   needs none of them because it uses the true viewport width. */
+.design-preview-stage.is-compact {
+  --shop-gutter: 14px;
+  --shop-content-width: 100%;
+  --shop-nav-height: 46px;
+  --shop-banner-height: 128px;
+}
+.design-preview-stage.is-compact .shop-banner {
+  height: 128px;
+}
+.design-preview-stage.is-compact .shop-hero.hero-minimal .shop-banner {
+  height: 72px;
+}
+.design-preview-stage.is-compact .shop-hero.hero-split .shop-banner {
+  height: 128px;
+  min-height: 0;
+}
+.design-preview-stage.is-compact .shop-hero.hero-poster .shop-banner {
+  height: 158px;
+}
+.design-preview-stage.is-compact .shop-hero.hero-immersive .shop-banner {
+  height: 176px;
+}
+.design-preview-stage.is-compact .shop-hero.hero-split {
+  display: block;
+}
+.design-preview-stage.is-compact .shop-hero.hero-split .shop-profile {
+  width: calc(100% - var(--shop-gutter) * 2);
+  margin: 0 auto 18px;
+}
+.design-preview-stage.is-compact .shop-profile {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  width: calc(100% - var(--shop-gutter) * 2);
+  margin-bottom: 18px;
+}
+.design-preview-stage.is-compact .shop-logo {
+  justify-self: start;
+  margin-top: -24px;
+  margin-bottom: 8px;
+  padding: 3px;
+}
+.design-preview-stage.is-compact .shop-logo .store-avatar.large {
+  width: 58px;
+  height: 58px;
+  font-size: 20px;
+}
+.design-preview-stage.is-compact .shop-intro {
+  padding-top: 0;
+}
+.design-preview-stage.is-compact .shop-title-row {
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  margin-bottom: 6px;
+}
+.design-preview-stage.is-compact .shop-intro h1 {
+  flex: 1 0 100%;
+  gap: 4px;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.design-preview-stage.is-compact .shop-intro h1 > span:first-child {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.design-preview-stage.is-compact .shop-category {
+  padding: 3px 7px;
+  font-size: 9px;
+}
+.design-preview-stage.is-compact .shop-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.design-preview-stage.is-compact .shop-hero.hero-poster .shop-profile,
+.design-preview-stage.is-compact .shop-hero.hero-immersive .shop-profile {
+  margin-top: -40px;
+  padding: 10px 10px 0;
+}
+.design-preview-stage.is-compact .shop-nav {
+  gap: 14px;
+  font-size: 12px;
+}
+.design-preview-stage.is-compact .shop-nav button {
+  gap: 6px;
+  min-height: 44px;
+  padding: 9px 2px;
+}
+.design-preview-stage.is-compact .shop-section {
+  padding: 18px 0 26px;
+}
+.design-preview-stage.is-compact .shop-catalog-head {
+  margin-bottom: 14px;
+}
+.design-preview-stage.is-compact .shop-catalog-title h2 {
+  font-size: 19px;
+}
+.design-preview-stage.is-compact .shop-menu-chips {
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 6px 0;
+}
+.design-preview-stage.is-compact .shop-menu-chips button {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 10.5px;
+}
+.design-preview-stage.is-compact .shop-menu-sections {
+  gap: 22px;
+}
+.design-preview-stage.is-compact .shop-menu-section-head {
+  margin-bottom: 8px;
+}
+.design-preview-stage.is-compact .shop-menu-section-head h3 {
+  gap: 6px;
+  font-size: 15px;
+}
+.design-preview-stage.is-compact .shop-menu-section-link {
+  display: none;
+}
+/* The browser viewport never shrinks for a 280px sidebar, so the storefront's
+   own mobile media queries cannot fire. These overrides restore the phone
+   column counts the real page uses at this width. */
+.design-preview-stage.is-compact .shop-post-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-masonry {
+  column-count: 2;
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-modular {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-modular
+  .shop-post-tile.is-module-lead,
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-modular
+  .shop-post-tile.is-module-wide {
+  grid-column: 1 / -1;
+  aspect-ratio: 2 / 1;
+}
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-modular
+  .shop-post-tile.is-module-lead {
+  grid-row: auto;
+}
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-mosaic
+  .shop-post-tile:nth-child(5n + 1),
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-mosaic
+  .shop-post-tile:nth-child(5n + 4) {
+  grid-column: auto;
+}
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-spotlight
+  .shop-post-tile:first-child:not(.shop-story-tile),
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-spotlight
+  .shop-story-tile
+  + .shop-post-tile {
+  grid-column: auto;
+  grid-row: auto;
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-mosaic {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-frames {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-frames .shop-post-tile {
+  padding: 6px;
+}
+.design-preview-stage.is-compact
+  .shop-post-wall.layout-frames
+  .shop-post-thumbnail {
+  inset: 6px;
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-wall {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-tiles,
+.design-preview-stage.is-compact .shop-post-wall.layout-stagger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-rail .shop-post-tile {
+  flex-basis: 56%;
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-reel .shop-post-tile {
+  flex-basis: 60%;
+}
+.design-preview-stage.is-compact .shop-post-wall.layout-drift .shop-post-tile {
+  flex-basis: 60%;
+}
+.design-preview-stage.is-compact .shop-catalog-items.layout-cards,
+.design-preview-stage.is-compact .shop-catalog-items.layout-gallery,
+.design-preview-stage.is-compact .shop-catalog-items.layout-tiles,
+.design-preview-stage.is-compact .shop-catalog-items.layout-bento {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+.design-preview-stage.is-compact .layout-bento > .shop-tile-card:first-child {
+  grid-column: 1 / -1;
+}
+/* Ribbon and drift are continuous motion; a sticky sidebar should stay calm. */
+.design-preview-stage.is-compact .shop-catalog-ribbon-track,
+.design-preview-stage.is-compact .shop-post-drift-track {
+  animation-play-state: paused;
+}
+
+/* ---------- Full-screen review ---------- */
+.design-preview-dialog {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #eef1ec;
+  color: var(--panel-ink);
+}
+.design-preview-dialog::backdrop {
+  background: rgb(9 22 16 / 0.62);
+}
+.design-preview-dialog-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.design-preview-dialog-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--panel-line);
+  background: #fff;
+}
+.design-preview-dialog-title {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.design-preview-dialog-title strong {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.design-preview-dialog-title small {
+  color: var(--panel-muted);
+  font-size: 12px;
+}
+.design-preview-dialog-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.design-preview-dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.design-preview-dialog-error {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 9px 20px;
+  border-bottom: 1px solid #e8c9c4;
+  background: #fbeeeb;
+  color: #8a3b21;
+  font-size: 12px;
+  font-weight: 600;
+}
+.design-preview-dialog-body {
+  flex: 1;
+  overflow: auto;
+  padding: 22px;
+  background: #eef1ec;
+}
+.design-preview-dialog-stage {
+  max-width: 1280px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  box-shadow: 0 30px 90px #0b171029;
+}
+
+@media (max-width: 720px) {
+  .design-preview-dialog-head {
+    align-items: flex-start;
+    padding: 10px 12px;
+  }
+  .design-preview-dialog-title small {
+    display: none;
+  }
+  .design-preview-dialog-actions button {
+    min-height: 38px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .design-preview-dialog-error {
+    padding: 8px 12px;
+  }
+  .design-preview-dialog-body {
+    padding: 0;
+  }
+  .design-preview-dialog-stage {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

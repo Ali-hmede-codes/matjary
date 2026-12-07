@@ -1,5 +1,5 @@
 import './StoreDesignStudio.css';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutGrid,
+  Maximize2,
   Palette,
   Ruler,
   SlidersHorizontal,
@@ -32,7 +33,6 @@ import {
   paletteChoices,
   postLayoutInfo,
   postLayouts,
-  resolveCategoryLayout,
   rhythmInfo,
   rhythmSummary,
   shapeChoices,
@@ -42,17 +42,27 @@ import {
   type PostLayout,
   type StoreDesign,
 } from '../../lib/design.ts';
-import {
-  storeMediaUrl,
-  storePath,
-  storePresentation,
-} from '../../lib/storefront';
+import { storePath, storePresentation } from '../../lib/storefront';
 import { mutate, panelError } from '../shared/panel-api';
 import { Notice, PageTitle, useUnsaved } from '../shared/PanelUI';
 import { SettingsJump, SettingsSection } from '../shared/SettingsSections';
 import { CoverEdge } from '../../components/CoverEdge';
 import { catalogGrid } from '../../components/catalog';
 import { useOwner, type OwnerStore } from './OwnerPanel';
+
+// The real storefront preview is a large component tree (every product grid and
+// the shop stylesheets). Loading it only when the design route renders keeps
+// every other dashboard screen free of that weight.
+const DesignPreviewStage = lazy(() =>
+  import('./DesignPreview').then((module) => ({
+    default: module.DesignPreviewStage,
+  })),
+);
+const DesignPreviewDialog = lazy(() =>
+  import('./DesignPreview').then((module) => ({
+    default: module.DesignPreviewDialog,
+  })),
+);
 
 type WireBoxes = readonly (readonly [number, number, number, number])[];
 
@@ -254,6 +264,22 @@ function StudioSection({
   );
 }
 
+/** The ratio badge beside a design's name; "No photo" is a valid design too. */
+function RatioBadge({ ratio }: { ratio: string | null }) {
+  return (
+    <span
+      className={`design-ratio${ratio ? '' : ' is-empty'}`}
+      title={
+        ratio
+          ? `Photos are cropped to ${ratio}.`
+          : 'This design uses no photos.'
+      }
+    >
+      {ratio ?? 'No photo'}
+    </span>
+  );
+}
+
 function LayoutPicker<T extends string>({
   label,
   hint,
@@ -266,7 +292,7 @@ function LayoutPicker<T extends string>({
   label: string;
   hint: string;
   layouts: readonly T[];
-  info: Record<T, { label: string; hint: string }>;
+  info: Record<T, { label: string; hint: string; ratio: string | null }>;
   wires: Record<T, WireBoxes>;
   value: T;
   onChange: (layout: T) => void;
@@ -284,12 +310,15 @@ function LayoutPicker<T extends string>({
             type="button"
             className={`design-layout ${value === layout ? 'is-selected' : ''}`}
             aria-pressed={value === layout}
-            aria-label={`${info[layout].label}: ${info[layout].hint}`}
+            aria-label={`${info[layout].label}: ${info[layout].hint} Picture shape ${info[layout].ratio ?? 'none'}.`}
             title={info[layout].hint}
             onClick={() => onChange(layout)}
           >
             <LayoutWire boxes={wires[layout]} />
-            <strong>{info[layout].label}</strong>
+            <span className="design-layout-name">
+              <strong>{info[layout].label}</strong>
+              <RatioBadge ratio={info[layout].ratio} />
+            </span>
           </button>
         ))}
       </div>
@@ -297,7 +326,7 @@ function LayoutPicker<T extends string>({
   );
 }
 
-/** One "Layout 1/2/3" slot: a tiny wireframe plus the layout select. */
+/** One "Layout 1/2/3" slot: a tiny wireframe, the crop badge and the select. */
 function LayoutSlot({
   label,
   value,
@@ -307,14 +336,19 @@ function LayoutSlot({
   value: CatalogLayout;
   onChange: (layout: CatalogLayout) => void;
 }) {
+  const info = catalogLayoutInfo[value];
   return (
     <label className="design-slot">
-      <span>{label}</span>
+      <span className="design-slot-label">
+        {label}
+        <RatioBadge ratio={info.ratio} />
+      </span>
       <span className="design-slot-row">
         <LayoutWire boxes={catalogGrid(value).wire} />
         <select
           value={value}
           onChange={(event) => onChange(event.target.value as CatalogLayout)}
+          aria-label={`${label}: ${info.label}, picture shape ${info.ratio ?? 'none'}`}
         >
           {catalogLayoutGroups.map((group) => (
             <optgroup
@@ -327,12 +361,16 @@ function LayoutSlot({
                 .map((layout) => (
                   <option key={layout} value={layout}>
                     {catalogLayoutInfo[layout].label}
+                    {catalogLayoutInfo[layout].ratio
+                      ? ` · ${catalogLayoutInfo[layout].ratio}`
+                      : ' · no photo'}
                   </option>
                 ))}
             </optgroup>
           ))}
         </select>
       </span>
+      <span className="design-slot-hint">{info.hint}</span>
     </label>
   );
 }
@@ -346,6 +384,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     JSON.stringify(normalizeDesign(store.designSettings)),
   );
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -369,23 +408,6 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   const advancedSummary = `${
     heroes.find((entry) => entry.key === design.hero)?.label ?? 'Classic'
   } cover · ${rhythmSummary(design)}`;
-  // Very tall layouts get fewer preview tiles so the preview stays compact.
-  const previewTiles =
-    design.postsLayout === 'stack'
-      ? 2
-      : design.postsLayout === 'rows'
-        ? 3
-        : design.postsLayout === 'modular' ||
-            design.postsLayout === 'cover' ||
-            design.postsLayout === 'list'
-          ? 4
-          : 6;
-  const previewCategoryTiles =
-    design.categoryIndexStyle === 'banner'
-      ? 2
-      : design.categoryIndexStyle === 'compact'
-        ? 6
-        : 4;
 
   const update = (patch: Partial<StoreDesign>) =>
     setDesign((current) => ({ ...current, ...patch }));
@@ -394,6 +416,11 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     setDesign(JSON.parse(baseline) as StoreDesign);
     setError('');
     setNotice('');
+  }
+
+  function openPreview() {
+    setError('');
+    setPreviewOpen(true);
   }
 
   async function save() {
@@ -455,16 +482,25 @@ function DesignStudio({ store }: { store: OwnerStore }) {
         title="Choose your layouts."
         description="Fine-tune the posts, sections, colors and type of your shop."
         action={
-          store.status === 'active' && (
-            <Link
+          <div className="design-head-actions">
+            <button
+              type="button"
               className="panel-secondary"
-              to={storePath(store.slug)}
-              target="_blank"
-              rel="noreferrer"
+              onClick={() => openPreview()}
             >
-              View my shop <ArrowUpRight size={16} />
-            </Link>
-          )
+              <Eye size={16} aria-hidden="true" /> Preview design
+            </button>
+            {store.status === 'active' && (
+              <Link
+                className="panel-secondary"
+                to={storePath(store.slug)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View my shop <ArrowUpRight size={16} />
+              </Link>
+            )}
+          </div>
         }
       />
       {!hasSavedDesign(store.designSettings) && (
@@ -509,6 +545,15 @@ function DesignStudio({ store }: { store: OwnerStore }) {
               value={design.postsLayout}
               onChange={(postsLayout) => update({ postsLayout })}
             />
+            <p className="design-fineprint panel-muted">
+              <ImageIcon size={13} aria-hidden="true" />
+              <span>
+                The badge beside each name is the picture shape it crops to.
+                Upload photos at that shape (1080 px on the long side is
+                plenty); a layout with two badges reuses the same photo in more
+                than one frame.
+              </span>
+            </p>
           </StudioSection>
 
           <StudioSection
@@ -572,7 +617,11 @@ function DesignStudio({ store }: { store: OwnerStore }) {
               ))}
             </p>
             <p className="design-fineprint panel-muted">
-              <Wand2 size={13} /> {rhythmSummary(design)}
+              <Wand2 size={13} aria-hidden="true" />
+              <span>
+                {rhythmSummary(design)} · the badge on each layout is the photo
+                shape that section crops to.
+              </span>
             </p>
           </StudioSection>
 
@@ -625,11 +674,17 @@ function DesignStudio({ store }: { store: OwnerStore }) {
               </label>
             </div>
             <p className="design-fineprint panel-muted">
-              <ImageIcon size={13} /> Paste each picture link in{' '}
-              <Link to="/dashboard/products">
-                Products / menu → Manage categories
-              </Link>
-              . PNG files with a transparent background sit on the card colour.
+              <ImageIcon size={13} aria-hidden="true" />
+              <span>
+                The badge beside each card style is the picture shape it crops
+                to. Upload each category picture in{' '}
+                <Link to="/dashboard/products">
+                  Products / menu → Manage categories
+                </Link>
+                {'. '}PNG files with a transparent background sit on the card
+                colour. Phones crop the same picture a little taller, so keep
+                the subject centred.
+              </span>
             </p>
           </StudioSection>
 
@@ -686,8 +741,11 @@ function DesignStudio({ store }: { store: OwnerStore }) {
               </div>
             </div>
             <p className="design-fineprint panel-muted">
-              <Palette size={13} /> Main colour and logo live in{' '}
-              <Link to="/dashboard/store">Store editor</Link>.
+              <Palette size={13} aria-hidden="true" />
+              <span>
+                Main colour and logo live in{' '}
+                <Link to="/dashboard/store">Store editor</Link>.
+              </span>
             </p>
           </StudioSection>
 
@@ -844,76 +902,40 @@ function DesignStudio({ store }: { store: OwnerStore }) {
         </div>
 
         <aside className="design-studio-preview">
-          <p className="panel-eyebrow">LIVE PREVIEW</p>
-          <div
-            className="design-preview"
-            style={preview.theme as CSSProperties}
-          >
-            <div className={`design-preview-hero is-${design.hero}`}>
-              <span className="design-preview-cover">
-                <CoverEdge shape={design.coverShape} />
-              </span>
-              <span className="design-preview-logo">
-                {store.logoKey ? (
-                  <img src={storeMediaUrl(store.logoKey)} alt="" />
-                ) : (
-                  (store.name.trim()[0] || 'M').toUpperCase()
-                )}
-              </span>
-              <span className="design-preview-id">
-                <strong
-                  className="notranslate"
-                  style={{ fontFamily: 'var(--shop-font-display)' }}
-                >
-                  {store.name}
-                </strong>
-                <small>
-                  {store.businessCategoryLabel ||
-                    (preview.restaurant
-                      ? 'Restaurant & café'
-                      : 'Independent shop')}
-                </small>
-              </span>
-            </div>
-            <div className="design-preview-body">
-              <div className="design-preview-tabs">
-                <span className="is-active">Posts</span>
-                <span>{preview.restaurant ? 'Menu' : 'Shop'}</span>
-              </div>
-              <div
-                className={`design-preview-categories is-${design.categoryIndexStyle}`}
-                aria-hidden="true"
-              >
-                {Array.from({ length: previewCategoryTiles }, (_, index) => (
-                  <i key={index} />
-                ))}
-              </div>
-              <div
-                className={`design-preview-wall is-${design.postsLayout}`}
-                aria-hidden="true"
-              >
-                {Array.from({ length: previewTiles }, (_, index) => (
-                  <i key={index} />
-                ))}
-              </div>
-              <div
-                className={`design-preview-items is-${displayLayout(design)}`}
-                aria-hidden="true"
-              >
-                {[0, 1, 2, 3].map((index) => (
-                  <i key={index}>
-                    <b />
-                    <span />
-                  </i>
-                ))}
-              </div>
-            </div>
+          <div className="design-preview-head">
+            <p className="panel-eyebrow">LIVE PREVIEW</p>
+            <button
+              type="button"
+              className="design-preview-expand"
+              onClick={() => openPreview()}
+              title="Open the full live preview"
+              aria-label="Open the full live preview"
+            >
+              <Maximize2 size={14} aria-hidden="true" /> Open
+            </button>
           </div>
+          <div className="design-preview-frame">
+            <Suspense
+              fallback={
+                <p className="design-preview-loading">Building your preview…</p>
+              }
+            >
+              <DesignPreviewStage store={store} design={design} compact />
+            </Suspense>
+          </div>
+          <button
+            type="button"
+            className="panel-secondary design-preview-button"
+            onClick={() => openPreview()}
+          >
+            <Eye size={15} aria-hidden="true" /> Open live preview
+          </button>
           <p className="design-preview-caption">
-            <Wand2 size={13} />
+            <Wand2 size={13} aria-hidden="true" />
             <span>
               {postLayoutInfo[design.postsLayout].label} posts ·{' '}
-              {rhythmSummary(design)}
+              {rhythmSummary(design)}. Sample content, your real layout — open
+              the preview before saving.
             </span>
           </p>
           <div className="panel-save-bar design-save-bar">
@@ -949,6 +971,25 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           </button>
         </aside>
       </div>
+      {previewOpen && (
+        <Suspense
+          fallback={
+            <div className="design-preview-wait" role="status">
+              Opening your live preview…
+            </div>
+          }
+        >
+          <DesignPreviewDialog
+            store={store}
+            design={design}
+            dirty={dirty}
+            busy={busy}
+            error={error}
+            onClose={() => setPreviewOpen(false)}
+            onSave={() => void save()}
+          />
+        </Suspense>
+      )}
       {dirty && (
         <div
           className="design-mobile-save"
@@ -956,6 +997,15 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           aria-label="Unsaved design changes"
         >
           <span>Unsaved changes</span>
+          <button
+            type="button"
+            className="panel-secondary design-mobile-preview"
+            onClick={() => openPreview()}
+            aria-label="Open the live preview"
+            title="Open the live preview"
+          >
+            <Eye size={15} aria-hidden="true" /> Preview
+          </button>
           <button
             type="button"
             className="panel-secondary"
@@ -976,11 +1026,6 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       )}
     </>
   );
-}
-
-// The preview uses the first section's resolved layout, so a repeat is visible.
-function displayLayout(design: StoreDesign): CatalogLayout {
-  return resolveCategoryLayout(design, 0);
 }
 
 export function StoreDesignStudio() {

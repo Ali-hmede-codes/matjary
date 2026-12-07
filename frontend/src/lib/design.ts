@@ -145,31 +145,37 @@ export type CategoryIndexStyle = (typeof categoryIndexStyles)[number];
 
 export const categoryIndexStyleInfo: Record<
   CategoryIndexStyle,
-  { label: string; hint: string }
+  { label: string; hint: string; ratio: string | null }
 > = {
   chips: {
     label: 'Classic chips',
     hint: 'The familiar filter row, with no category cards.',
+    ratio: null,
   },
   poster: {
     label: 'Poster cards',
     hint: 'Full-bleed photos with the name on the image; scroll sideways.',
+    ratio: '1.72:1',
   },
   split: {
     label: 'Light cards',
     hint: 'A light card with a photo window and dark type.',
+    ratio: '1.72:1',
   },
   tinted: {
     label: 'Tinted cards',
     hint: 'The photo behind a brand-coloured wash.',
+    ratio: '1.72:1',
   },
   compact: {
     label: 'Compact cards',
     hint: 'Smaller square cards for shops with many categories; scroll sideways.',
+    ratio: '1:1',
   },
   banner: {
     label: 'Wide banners',
     hint: 'One wide card at a time, like a cover; scroll sideways.',
+    ratio: '3.1:1',
   },
 };
 
@@ -390,49 +396,91 @@ const densityTokens: Record<
   },
 };
 
+/**
+ * Each post wall's picture frames. The ratio is the shape the wall crops every
+ * photo to; a layout with several frame sizes lists all of them, because one
+ * uploaded photo is reused for every slot. Keep these values in sync with
+ * components/StorePostWall.css and StorePage.css.
+ */
 export const postLayoutInfo: Record<
   PostLayout,
-  { label: string; hint: string }
+  { label: string; hint: string; ratio: string }
 > = {
-  grid: { label: 'Grid', hint: 'Even, clean portrait tiles.' },
-  masonry: { label: 'Masonry', hint: 'Mixed heights, gallery flow.' },
-  rail: { label: 'Rail', hint: 'A swipeable strip of posts.' },
+  grid: { label: 'Grid', hint: 'Even, clean portrait tiles.', ratio: '3:4' },
+  masonry: {
+    label: 'Masonry',
+    hint: 'Mixed heights, gallery flow.',
+    ratio: '3:4 · 1:1 · 4:5',
+  },
+  rail: {
+    label: 'Rail',
+    hint: 'A swipeable strip of posts.',
+    ratio: '3:4',
+  },
   spotlight: {
     label: 'Spotlight',
     hint: 'The newest post gets a double frame.',
+    ratio: '1:1 · 3:4',
   },
-  mosaic: { label: 'Mosaic', hint: 'Bold mixed-size collage.' },
+  mosaic: {
+    label: 'Mosaic',
+    hint: 'Bold mixed-size collage.',
+    ratio: '3:4 · 4:5',
+  },
   modular: {
     label: 'Modular',
     hint: 'A large module, a wide strip and small squares, repeating.',
+    ratio: '1:1 · 2:1',
   },
-  frames: { label: 'Frames', hint: 'Framed, spaced-out gallery prints.' },
-  wall: { label: 'Wall', hint: 'Dense square tiles, edge to edge.' },
-  list: { label: 'List', hint: 'Rows with a thumbnail and the post title.' },
+  frames: {
+    label: 'Frames',
+    hint: 'Framed, spaced-out gallery prints.',
+    ratio: '4:5',
+  },
+  wall: {
+    label: 'Wall',
+    hint: 'Dense square tiles, edge to edge.',
+    ratio: '1:1',
+  },
+  list: {
+    label: 'List',
+    hint: 'Rows with a thumbnail and the post title.',
+    ratio: '1:1',
+  },
   stack: {
     label: 'Stack',
     hint: 'Cinematic 16:9 posts, one under another.',
+    ratio: '16:9',
   },
   rows: {
     label: 'Rows',
     hint: 'Wide 3:1 strips, stacked for a reading flow.',
+    ratio: '3:1',
   },
-  cover: { label: 'Cover', hint: 'A full-width cover post, then a grid.' },
+  cover: {
+    label: 'Cover',
+    hint: 'A full-width cover post, then a grid.',
+    ratio: '16:7 · 3:4',
+  },
   tiles: {
     label: 'Photo tiles',
     hint: 'Full 4:3 photos in a tidy, compact grid.',
+    ratio: '4:3',
   },
   reel: {
     label: 'Reel',
     hint: 'A 4:3 strip that scrolls sideways.',
+    ratio: '4:3',
   },
   stagger: {
     label: 'Staggered',
     hint: '4:3 tiles with an offset, editorial rhythm.',
+    ratio: '4:3',
   },
   drift: {
     label: 'Drift',
     hint: 'A 4:3 strip that drifts on its own. Hover or pause to stop it.',
+    ratio: '4:3',
   },
 };
 

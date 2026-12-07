@@ -116,7 +116,10 @@
 .panel-dialog :where(button, input, select, textarea) {
   font: inherit;
 }
-.panel-app button,
+/* The live shop preview renders real storefront markup inside the panel, so
+   the generic panel control and typography rules must skip it; the storefront
+   stylesheets own every element inside `.design-preview-stage`. */
+.panel-app button:not(:where(.design-preview-stage *)),
 .panel-app .panel-secondary,
 .panel-app .panel-primary {
   display: inline-flex;
@@ -131,7 +134,7 @@
   color: var(--panel-ink);
   font-weight: 600;
 }
-.panel-app button:hover:not(:disabled),
+.panel-app button:not(:where(.design-preview-stage *)):hover:not(:disabled),
 .panel-app .panel-secondary:hover {
   background: #edf2ec;
   border-color: #b7c8bb;
@@ -149,9 +152,9 @@
   outline: 3px solid #759889;
   outline-offset: 3px;
 }
-.panel-app input,
-.panel-app select,
-.panel-app textarea {
+.panel-app input:not(:where(.design-preview-stage *)),
+.panel-app select:not(:where(.design-preview-stage *)),
+.panel-app textarea:not(:where(.design-preview-stage *)) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -163,42 +166,42 @@
   color: var(--panel-ink);
   font-size: 16px;
 }
-.panel-app textarea {
+.panel-app textarea:not(:where(.design-preview-stage *)) {
   resize: vertical;
 }
-.panel-app input::placeholder,
-.panel-app textarea::placeholder {
+.panel-app input:not(:where(.design-preview-stage *))::placeholder,
+.panel-app textarea:not(:where(.design-preview-stage *))::placeholder {
   color: #839086;
 }
-.panel-app input[aria-invalid='true'] {
+.panel-app input[aria-invalid='true']:not(:where(.design-preview-stage *)) {
   border-color: #b7443f;
 }
-.panel-app h1,
-.panel-app h2,
-.panel-app h3 {
+.panel-app h1:not(:where(.design-preview-stage *)),
+.panel-app h2:not(:where(.design-preview-stage *)),
+.panel-app h3:not(:where(.design-preview-stage *)) {
   line-height: 1.2;
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
-.panel-app h1 {
+.panel-app h1:not(:where(.design-preview-stage *)) {
   font-size: clamp(28px, 3.1vw, 43px);
   font-weight: 600;
 }
-.panel-app h2 {
+.panel-app h2:not(:where(.design-preview-stage *)) {
   font-size: 23px;
   font-weight: 600;
 }
-.panel-app h3 {
+.panel-app h3:not(:where(.design-preview-stage *)) {
   font-size: 16px;
   font-weight: 600;
 }
-.panel-app small {
+.panel-app small:not(:where(.design-preview-stage *)) {
   display: block;
   font-size: 12px;
   color: var(--panel-muted);
   overflow-wrap: anywhere;
 }
-.panel-app label {
+.panel-app label:not(:where(.design-preview-stage *)) {
   display: grid;
   /* Keep text/input/help stacked at their natural size: a taller sibling cell
      must not inflate this label's rows (which would stretch its input). */
@@ -206,17 +209,17 @@
   gap: 8px;
   font-weight: 600;
 }
-.panel-app fieldset {
+.panel-app fieldset:not(:where(.design-preview-stage *)) {
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
-.panel-app legend {
+.panel-app legend:not(:where(.design-preview-stage *)) {
   font-weight: 600;
   margin-bottom: 12px;
 }
-.panel-app p {
+.panel-app p:not(:where(.design-preview-stage *)) {
   overflow-wrap: anywhere;
 }
 .panel-sidebar {

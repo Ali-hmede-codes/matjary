@@ -296,6 +296,43 @@ test('pulse pairs the drifting 4:3 wall with a quiet cover', () => {
   assert.equal(design.rhythm, 'repeat2');
 });
 
+test('every layout tells the owner the picture shape it needs', () => {
+  // Ratios are written for an owner, not a stylesheet: "3:4" or a short list
+  // when one layout places photos in several frames.
+  const ratioPattern = /^\d+(?:\.\d+)?:\d+(?: · \d+(?:\.\d+)?:\d+)*$/u;
+  for (const layout of postLayouts) {
+    const ratio = postLayoutInfo[layout].ratio;
+    assert.ok(ratio, `${layout} needs a picture ratio`);
+    assert.match(ratio, ratioPattern, layout);
+  }
+  for (const style of categoryIndexStyles) {
+    const ratio = categoryIndexStyleInfo[style].ratio;
+    if (style === 'chips') {
+      assert.equal(ratio, null, 'chips render no category pictures');
+      continue;
+    }
+    assert.ok(ratio, `${style} needs a picture ratio`);
+    assert.match(ratio, ratioPattern, style);
+  }
+  for (const layout of catalogLayouts) {
+    const ratio = catalogLayoutInfo[layout].ratio;
+    if (layout === 'compact' || layout === 'menu') {
+      assert.equal(ratio, null, `${layout} is a text-only grid`);
+      continue;
+    }
+    assert.ok(ratio, `${layout} needs a picture ratio`);
+    assert.match(ratio, ratioPattern, layout);
+  }
+  // The familiar crops stay recognisable instead of drifting into odd values.
+  assert.equal(postLayoutInfo.grid.ratio, '3:4');
+  assert.equal(postLayoutInfo.stack.ratio, '16:9');
+  assert.equal(postLayoutInfo.wall.ratio, '1:1');
+  assert.equal(categoryIndexStyleInfo.compact.ratio, '1:1');
+  assert.equal(categoryIndexStyleInfo.poster.ratio, '1.72:1');
+  assert.equal(catalogLayoutInfo.cards.ratio, '1:1');
+  assert.equal(catalogLayoutInfo.gallery.ratio, '3:4');
+});
+
 test('theme tokens expose palette, type, shape and spacing', () => {
   const design = normalizeDesign({
     template: 'table',

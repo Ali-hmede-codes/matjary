@@ -1,0 +1,33 @@
+/* Dev-only chrome for the design preview bench. The shop itself is painted by
+   the real storefront stylesheets. */
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #eef1ec;
+}
+
+.design-preview-bench-page {
+  max-width: 1280px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: #fff;
+}
+
+.design-preview-bench-phone {
+  width: 312px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 8px;
+  background: #fff;
+}
+
+@media (max-width: 760px) {
+  .design-preview-bench-page {
+    max-width: none;
+  }
+}
