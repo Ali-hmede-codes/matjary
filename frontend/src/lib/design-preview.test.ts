@@ -7,6 +7,7 @@ import {
   designPreviewLbpRate,
   previewCart,
   previewPhoto,
+  previewSectionProducts,
 } from './design-preview.ts';
 
 test('the preview fixtures fill every real card with content', () => {
@@ -63,6 +64,28 @@ test('the preview pictures are shipped files and wrap safely', () => {
   assert.equal(previewPhoto(6), '/preview/photo-1.svg');
   assert.equal(previewPhoto(-1), '/preview/photo-2.svg');
   assert.equal(previewPhoto(Number.NaN), '/preview/photo-1.svg');
+});
+
+test('a custom preview fills every real section with sample items', () => {
+  const data = designPreviewData(false);
+  const first = previewSectionProducts(data.products, 0);
+  const second = previewSectionProducts(data.products, 1);
+  assert.equal(first.length, 4);
+  assert.equal(second.length, 4);
+  assert.notDeepEqual(
+    first.map((product) => product.id),
+    second.map((product) => product.id),
+    'neighbouring sections should not paint the same four cards',
+  );
+  // Past the fixture's own count the slices wrap, so a shop with many sections
+  // still gets cards in every layout instead of empty grids.
+  const wrapped = previewSectionProducts(data.products, 3);
+  assert.equal(wrapped.length, 4);
+  assert.equal(previewSectionProducts([], 2).length, 0);
+  assert.equal(
+    previewSectionProducts(data.products, Number.NaN)[0]?.id,
+    data.products[0]?.id,
+  );
 });
 
 test('the preview cart is a read-only stub', async () => {

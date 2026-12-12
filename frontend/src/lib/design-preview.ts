@@ -318,6 +318,25 @@ const posts: Post[] = postTitles.map((title, index) => ({
   },
 }));
 
+/**
+ * Sample items for one preview section when the preview is showing the owner's
+ * real section list. A shop can have many sections while the fixture has only
+ * a dozen items, so each section receives a rotating four-item slice: every
+ * grid still gets real cards to paint, and no request asks the API for content.
+ */
+export function previewSectionProducts(
+  products: Product[],
+  index: number,
+): Product[] {
+  if (!products.length) return [];
+  const safe = Number.isInteger(index) && index > 0 ? index : 0;
+  const perSection = Math.min(4, products.length);
+  return Array.from(
+    { length: perSection },
+    (_, offset) => products[(safe * perSection + offset) % products.length]!,
+  );
+}
+
 export interface DesignPreviewData {
   categories: MenuCategoryGroup[];
   products: Product[];

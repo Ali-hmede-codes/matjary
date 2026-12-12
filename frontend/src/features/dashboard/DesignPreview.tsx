@@ -22,8 +22,13 @@ import {
   designPreviewData,
   designPreviewLbpRate,
   previewCart,
+  previewPhoto,
+  previewSectionProducts,
 } from '../../lib/design-preview.ts';
-import { storePresentation } from '../../lib/storefront';
+import {
+  storePresentation,
+  type MenuCategoryGroup,
+} from '../../lib/storefront';
 import type { OwnerStore } from './OwnerPanel';
 
 type ShopTab = 'posts' | 'catalog';
@@ -44,11 +49,19 @@ export function DesignPreviewStage({
   store,
   design,
   compact = false,
+  categories,
 }: {
   store: OwnerStore;
   design: StoreDesign;
   /** Narrow sidebar rendering; the page still uses the real component tree. */
   compact?: boolean;
+  /**
+   * The owner's real sections in shop order. A custom design gives each one its
+   * own layout, so the preview paints these names with sample items; without
+   * them (repeating rhythms, or while the list loads) the fixture's own three
+   * sections are used.
+   */
+  categories?: readonly { id: string; name: string }[];
 }) {
   const uid = useId();
   const presentation = storePresentation({ ...store, designSettings: design });
@@ -75,11 +88,34 @@ export function DesignPreviewStage({
     ? tab
     : (tabs[0]?.id ?? 'posts');
 
-  const sections = data.categories.map((group, index) => ({
-    group,
-    layout: resolveCategoryLayout(design, index),
-    items: data.products.filter((product) => product.category === group.name),
-  }));
+  const sections = useMemo(() => {
+    const real = categories && categories.length ? categories : null;
+    const groups: MenuCategoryGroup[] = real
+      ? real.map((category, index) => ({
+          key: category.id,
+          name: category.name,
+          count: 0,
+          imageUrl: previewPhoto(index),
+        }))
+      : data.categories;
+    return groups.map((group, index) => {
+      const items = real
+        ? previewSectionProducts(data.products, index)
+        : data.products.filter((product) => product.category === group.name);
+      return {
+        group: { ...group, count: items.length },
+        // The real section id is what a per-section override is stored
+        // against, so the preview honours exactly the choice the shop uses.
+        layout: resolveCategoryLayout(
+          design,
+          index,
+          real ? group.key : undefined,
+        ),
+        items,
+      };
+    });
+  }, [categories, data, design]);
+  const groups = sections.map((section) => section.group);
   const totalItems = sections.reduce(
     (total, section) => total + section.items.length,
     0,
@@ -223,7 +259,7 @@ export function DesignPreviewStage({
                                 {totalItems}
                               </span>
                             </button>
-                            {data.categories.map((group) => (
+                            {groups.map((group) => (
                               <button
                                 type="button"
                                 key={group.key}
@@ -240,7 +276,7 @@ export function DesignPreviewStage({
                           </div>
                         ) : (
                           <CategoryShowcase
-                            categories={data.categories}
+                            categories={groups}
                             design={design}
                             shopSlug={store.slug}
                           />
@@ -309,6 +345,7 @@ export function DesignPreviewStage({
 export function DesignPreviewDialog({
   store,
   design,
+  categories,
   dirty,
   busy,
   error,
@@ -317,6 +354,7 @@ export function DesignPreviewDialog({
 }: {
   store: OwnerStore;
   design: StoreDesign;
+  categories?: readonly { id: string; name: string }[];
   dirty: boolean;
   busy: boolean;
   error?: string;
@@ -387,7 +425,11 @@ export function DesignPreviewDialog({
         )}
         <div className="design-preview-dialog-body">
           <div className="design-preview-dialog-stage">
-            <DesignPreviewStage store={store} design={design} />
+            <DesignPreviewStage
+              store={store}
+              design={design}
+              categories={categories}
+            />
           </div>
         </div>
       </div>

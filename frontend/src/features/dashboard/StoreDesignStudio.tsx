@@ -1,5 +1,13 @@
 import './StoreDesignStudio.css';
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -11,6 +19,7 @@ import {
   Maximize2,
   Palette,
   Ruler,
+  Search,
   SlidersHorizontal,
   Type,
   Undo2,
@@ -33,17 +42,20 @@ import {
   paletteChoices,
   postLayoutInfo,
   postLayouts,
+  resolveCategoryLayout,
   rhythmInfo,
   rhythmSummary,
   shapeChoices,
   typographyChoices,
   type CatalogLayout,
   type CategoryIndexStyle,
+  type DesignRhythm,
   type PostLayout,
   type StoreDesign,
 } from '../../lib/design.ts';
+import type { StoreCategory, StoreCategoryList } from '../../lib/api';
 import { storePath, storePresentation } from '../../lib/storefront';
-import { mutate, panelError } from '../shared/panel-api';
+import { getJson, mutate, panelError } from '../shared/panel-api';
 import { Notice, PageTitle, useUnsaved } from '../shared/PanelUI';
 import { SettingsJump, SettingsSection } from '../shared/SettingsSections';
 import { CoverEdge } from '../../components/CoverEdge';
@@ -65,6 +77,10 @@ const DesignPreviewDialog = lazy(() =>
 );
 
 type WireBoxes = readonly (readonly [number, number, number, number])[];
+
+// A stable empty list keeps the query-derived memos from re-running while the
+// owner has not asked for a custom design yet.
+const EMPTY_CATEGORIES: StoreCategory[] = [];
 
 // Small wireframes make a layout choice understandable before it is applied.
 const postWires: Record<PostLayout, WireBoxes> = {
@@ -326,6 +342,32 @@ function LayoutPicker<T extends string>({
   );
 }
 
+/** The grouped layout choices shared by the layout slots and each section row. */
+function LayoutOptions() {
+  return (
+    <>
+      {catalogLayoutGroups.map((group) => (
+        <optgroup
+          key={group}
+          label={catalogLayoutGroupInfo[group].label}
+          title={catalogLayoutGroupInfo[group].hint}
+        >
+          {catalogLayouts
+            .filter((layout) => catalogLayoutGroupOf[layout] === group)
+            .map((layout) => (
+              <option key={layout} value={layout}>
+                {catalogLayoutInfo[layout].label}
+                {catalogLayoutInfo[layout].ratio
+                  ? ` · ${catalogLayoutInfo[layout].ratio}`
+                  : ' · no photo'}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}
+
 /** One "Layout 1/2/3" slot: a tiny wireframe, the crop badge and the select. */
 function LayoutSlot({
   label,
@@ -350,24 +392,7 @@ function LayoutSlot({
           onChange={(event) => onChange(event.target.value as CatalogLayout)}
           aria-label={`${label}: ${info.label}, picture shape ${info.ratio ?? 'none'}`}
         >
-          {catalogLayoutGroups.map((group) => (
-            <optgroup
-              key={group}
-              label={catalogLayoutGroupInfo[group].label}
-              title={catalogLayoutGroupInfo[group].hint}
-            >
-              {catalogLayouts
-                .filter((layout) => catalogLayoutGroupOf[layout] === group)
-                .map((layout) => (
-                  <option key={layout} value={layout}>
-                    {catalogLayoutInfo[layout].label}
-                    {catalogLayoutInfo[layout].ratio
-                      ? ` · ${catalogLayoutInfo[layout].ratio}`
-                      : ' · no photo'}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
+          <LayoutOptions />
         </select>
       </span>
       <span className="design-slot-hint">{info.hint}</span>
@@ -388,6 +413,43 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const custom = design.rhythm === 'custom';
+  // Only a custom design needs the section list. Opening the studio (or using
+  // a repeating rhythm) never spends a request on it; once loaded, the shared
+  // category cache serves every other dashboard screen too.
+  const categoryQuery = useQuery({
+    queryKey: ['categories', store.slug, 'my'],
+    queryFn: ({ signal }) =>
+      getJson<StoreCategoryList>(
+        `stores/${encodeURIComponent(store.slug)}/categories/my`,
+        signal,
+      ),
+    enabled: custom,
+  });
+  const categories = categoryQuery.data?.items;
+  const categoryList = categories ?? EMPTY_CATEGORIES;
+  // The shop's real sections are what a custom design gives a layout to. They
+  // are painted with sample items in the preview, so this stays a client-side
+  // design choice: the API only stores the small category-id → layout map.
+  const customCategories = useMemo(
+    () => (custom ? categories : undefined),
+    [custom, categories],
+  );
+  const overriddenIds = useMemo(
+    () => new Set(design.categoryLayouts.map((entry) => entry.categoryId)),
+    [design.categoryLayouts],
+  );
+  const customLayoutCount = categoryList.filter((category) =>
+    overriddenIds.has(category.id),
+  ).length;
+  const filteredCategories = useMemo(() => {
+    const term = categoryFilter.trim().toLowerCase();
+    if (!term) return categoryList;
+    return categoryList.filter((category) =>
+      category.name.toLowerCase().includes(term),
+    );
+  }, [categoryList, categoryFilter]);
   const snapshot = JSON.stringify(design);
   const dirty = snapshot !== baseline;
   useUnsaved(dirty);
@@ -412,6 +474,73 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   const update = (patch: Partial<StoreDesign>) =>
     setDesign((current) => ({ ...current, ...patch }));
 
+  /**
+   * Choosing a rhythm is a decision for every section. A repeating rhythm or a
+   * single layout therefore drops the per-section picks (otherwise they would
+   * keep winning on the shop page and the choice would look ignored).
+   */
+  function chooseRhythm(rhythm: DesignRhythm) {
+    setDesign((current) => ({
+      ...current,
+      rhythm,
+      categoryLayouts: rhythm === 'custom' ? current.categoryLayouts : [],
+    }));
+  }
+
+  /**
+   * The row select. Layout 1 is the custom fallback, so picking it means "no
+   * override": dropping the entry keeps the saved JSON small and the unsaved
+   * badge honest when an owner only tries the default.
+   */
+  function chooseCategoryLayout(categoryId: string, layout: CatalogLayout) {
+    setDesign((current) => {
+      const existing = current.categoryLayouts.find(
+        (entry) => entry.categoryId === categoryId,
+      );
+      if (layout === current.catalogLayout) {
+        if (!existing) return current;
+        return {
+          ...current,
+          categoryLayouts: current.categoryLayouts.filter(
+            (entry) => entry.categoryId !== categoryId,
+          ),
+        };
+      }
+      if (existing) {
+        return {
+          ...current,
+          categoryLayouts: current.categoryLayouts.map((entry) =>
+            entry.categoryId === categoryId ? { ...entry, layout } : entry,
+          ),
+        };
+      }
+      return {
+        ...current,
+        categoryLayouts: [...current.categoryLayouts, { categoryId, layout }],
+      };
+    });
+  }
+
+  /** Back to the default layout for every section, without touching anything else. */
+  function resetCategoryLayouts() {
+    setDesign((current) => ({ ...current, categoryLayouts: [] }));
+  }
+
+  /** Changing the default in custom mode also drops now-redundant picks. */
+  function chooseDefaultLayout(catalogLayout: CatalogLayout) {
+    setDesign((current) =>
+      current.rhythm === 'custom'
+        ? {
+            ...current,
+            catalogLayout,
+            categoryLayouts: current.categoryLayouts.filter(
+              (entry) => entry.layout !== catalogLayout,
+            ),
+          }
+        : { ...current, catalogLayout },
+    );
+  }
+
   function undo() {
     setDesign(JSON.parse(baseline) as StoreDesign);
     setError('');
@@ -429,9 +558,23 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     setError('');
     setNotice('');
     try {
+      // A section deleted since the last save leaves a dead override behind.
+      // Drop those here when the live list is known, on top of the API's own
+      // authoritative prune, so the same design is loaded next time.
+      const liveIds = categories
+        ? new Set(categories.map((category) => category.id))
+        : null;
+      const payload: StoreDesign = liveIds
+        ? {
+            ...design,
+            categoryLayouts: design.categoryLayouts.filter((entry) =>
+              liveIds.has(entry.categoryId),
+            ),
+          }
+        : design;
       const updated = await mutate<OwnerStore>(
         `stores/${encodeURIComponent(store.slug)}`,
-        { designSettings: design },
+        { designSettings: payload },
         'PATCH',
       );
       await savedStore(updated);
@@ -561,7 +704,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             step="02"
             icon={Layers}
             title={preview.restaurant ? 'Menu sections' : 'Product sections'}
-            hint="Choose one layout for every section, or repeat two or three layouts."
+            hint="Use one layout everywhere, repeat two or three, or give each section its own."
           >
             <div
               className="design-pattern-options"
@@ -575,12 +718,13 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                   role="radio"
                   aria-checked={design.rhythm === rhythm}
                   className={`design-pattern ${design.rhythm === rhythm ? 'is-selected' : ''}`}
-                  onClick={() => update({ rhythm })}
+                  onClick={() => chooseRhythm(rhythm)}
                 >
                   <span className={`design-pattern-art is-${rhythm}`}>
                     <i />
                     <i />
                     <i />
+                    {rhythm === 'custom' && <i />}
                   </span>
                   <strong>{rhythmInfo[rhythm].label}</strong>
                   <small>{rhythmInfo[rhythm].hint}</small>
@@ -589,11 +733,11 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             </div>
             <div className="design-slots">
               <LayoutSlot
-                label="Layout 1"
+                label={custom ? 'Default layout' : 'Layout 1'}
                 value={design.catalogLayout}
-                onChange={(catalogLayout) => update({ catalogLayout })}
+                onChange={chooseDefaultLayout}
               />
-              {design.rhythm !== 'same' && (
+              {(design.rhythm === 'repeat2' || design.rhythm === 'repeat3') && (
                 <LayoutSlot
                   label="Layout 2"
                   value={design.accentLayout}
@@ -608,6 +752,165 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                 />
               )}
             </div>
+
+            {custom && (
+              <div className="design-custom">
+                <div className="design-custom-head">
+                  <div>
+                    <strong>Your sections</strong>
+                    <small className="panel-muted">
+                      {categoryQuery.isPending
+                        ? 'Loading the sections of your shop…'
+                        : `${customLayoutCount} of ${categoryList.length} ${
+                            categoryList.length === 1
+                              ? 'section has'
+                              : 'sections have'
+                          } their own layout.`}
+                    </small>
+                  </div>
+                  {customLayoutCount > 0 && (
+                    <button
+                      type="button"
+                      className="design-custom-reset"
+                      onClick={resetCategoryLayouts}
+                    >
+                      <Undo2 size={13} aria-hidden="true" /> Reset all
+                    </button>
+                  )}
+                </div>
+                {categoryQuery.isPending ? (
+                  <p className="design-custom-empty panel-muted">
+                    Loading sections…
+                  </p>
+                ) : categoryQuery.isError ? (
+                  <p className="design-custom-empty is-error" role="alert">
+                    Your sections couldn’t load.{' '}
+                    <button
+                      type="button"
+                      className="design-custom-retry"
+                      onClick={() => void categoryQuery.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </p>
+                ) : categoryList.length === 0 ? (
+                  <p className="design-custom-empty panel-muted">
+                    No sections yet. Add them in{' '}
+                    <Link to="/dashboard/products">
+                      Products / menu → Manage categories
+                    </Link>{' '}
+                    and come back to give each one a layout.
+                  </p>
+                ) : (
+                  <>
+                    {categoryList.length > 6 && (
+                      <label className="design-custom-search">
+                        <Search size={14} aria-hidden="true" />
+                        <input
+                          type="search"
+                          value={categoryFilter}
+                          placeholder="Find a section"
+                          aria-label="Find a section"
+                          onChange={(event) =>
+                            setCategoryFilter(event.target.value)
+                          }
+                        />
+                      </label>
+                    )}
+                    <ul className="design-custom-list">
+                      {filteredCategories.map((category) => {
+                        const position = categoryList.indexOf(category);
+                        const layout = resolveCategoryLayout(
+                          design,
+                          position,
+                          category.id,
+                        );
+                        const own = overriddenIds.has(category.id);
+                        const count = category.productCount ?? 0;
+                        return (
+                          <li className="design-custom-row" key={category.id}>
+                            <span className="design-custom-name">
+                              <span className="design-custom-title">
+                                <strong className="notranslate" dir="auto">
+                                  {category.name}
+                                </strong>
+                                <RatioBadge
+                                  ratio={catalogLayoutInfo[layout].ratio}
+                                />
+                              </span>
+                              <small>
+                                {count} {count === 1 ? 'item' : 'items'} ·{' '}
+                                {own ? 'own layout' : 'default layout'}
+                              </small>
+                            </span>
+                            <span
+                              className="design-custom-wire"
+                              aria-hidden="true"
+                            >
+                              <LayoutWire boxes={catalogGrid(layout).wire} />
+                            </span>
+                            <select
+                              value={layout}
+                              aria-label={`Layout for ${category.name}`}
+                              onChange={(event) =>
+                                chooseCategoryLayout(
+                                  category.id,
+                                  event.target.value as CatalogLayout,
+                                )
+                              }
+                            >
+                              <LayoutOptions />
+                            </select>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {filteredCategories.length === 0 && (
+                      <p className="design-custom-empty panel-muted">
+                        No section matches “{categoryFilter.trim()}”.
+                      </p>
+                    )}
+                    <p className="design-fineprint panel-muted">
+                      <ImageIcon size={13} aria-hidden="true" />
+                      <span>
+                        Each section keeps its layout when you move it. Items
+                        without a section use the default layout. Switching to a
+                        repeating layout clears these choices.
+                      </span>
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {!custom && design.categoryLayouts.length > 0 && (
+              <div className="design-custom-legacy" role="status">
+                <p>
+                  <strong>{design.categoryLayouts.length}</strong>{' '}
+                  {design.categoryLayouts.length === 1
+                    ? 'saved section layout still overrides'
+                    : 'saved section layouts still override'}{' '}
+                  this rhythm.
+                </p>
+                <div className="design-custom-legacy-actions">
+                  <button
+                    type="button"
+                    className="panel-secondary"
+                    onClick={() => update({ rhythm: 'custom' })}
+                  >
+                    Edit section layouts
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-secondary"
+                    onClick={resetCategoryLayouts}
+                  >
+                    Clear them
+                  </button>
+                </div>
+              </div>
+            )}
+
             <p className="design-slot-legend">
               {catalogLayoutGroups.map((group) => (
                 <span key={group}>
@@ -920,7 +1223,12 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                 <p className="design-preview-loading">Building your preview…</p>
               }
             >
-              <DesignPreviewStage store={store} design={design} compact />
+              <DesignPreviewStage
+                store={store}
+                design={design}
+                compact
+                categories={customCategories}
+              />
             </Suspense>
           </div>
           <button
@@ -982,6 +1290,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           <DesignPreviewDialog
             store={store}
             design={design}
+            categories={customCategories}
             dirty={dirty}
             busy={busy}
             error={error}

@@ -121,9 +121,10 @@ export const postLayouts = [
 ] as const;
 export type PostLayout = (typeof postLayouts)[number];
 
-// Section rhythm is deliberately simple: one style everywhere, or a repeating
-// group of two or three styles.
-export const designRhythms = ['same', 'repeat2', 'repeat3'] as const;
+// Section rhythm is deliberately simple: one style everywhere, a repeating
+// group of two or three styles, or a hand-picked layout per section. `custom`
+// still falls back to layout 1 for a section the owner has not chosen yet.
+export const designRhythms = ['same', 'repeat2', 'repeat3', 'custom'] as const;
 export type DesignRhythm = (typeof designRhythms)[number];
 
 // ---------------------------------------------------------------------------
@@ -498,6 +499,10 @@ export const rhythmInfo: Record<DesignRhythm, { label: string; hint: string }> =
       label: '3 layouts repeating',
       hint: 'Layout 1, 2, 3, then repeat.',
     },
+    custom: {
+      label: 'Custom per section',
+      hint: 'Choose a layout for every section.',
+    },
   };
 
 export interface DesignPreset {
@@ -801,11 +806,17 @@ function categoryOverrides(
 
 /**
  * The earlier studio stored `alternate`, `every2`, `every3`, `uniform` and
- * `custom`. Map those rows onto the simple "same / repeat 2 / repeat 3" model;
- * anything that used two styles keeps repeating those two.
+ * `custom`. Map the repeating ones onto the two-style rhythm; `custom` already
+ * meant per-section overrides, so it keeps its meaning. Anything unknown falls
+ * back to the studio default.
  */
 function normalizedRhythm(value: unknown): DesignRhythm {
-  if (value === 'same' || value === 'repeat2' || value === 'repeat3')
+  if (
+    value === 'same' ||
+    value === 'repeat2' ||
+    value === 'repeat3' ||
+    value === 'custom'
+  )
     return value;
   if (value === 'alternate' || value === 'every2' || value === 'every3')
     return 'repeat2';
@@ -908,8 +919,8 @@ export function designWithPreset(
 
 /**
  * Resolve one section's layout. An explicit per-category choice always wins;
- * otherwise the simple rhythm decides: one layout everywhere, or a repeating
- * pair/triple of layouts.
+ * in custom mode a section the owner has not chosen yet uses layout 1. Other
+ * rhythms decide by position: one layout everywhere, or a repeating pair/triple.
  */
 export function resolveCategoryLayout(
   design: StoreDesign,
@@ -923,6 +934,7 @@ export function resolveCategoryLayout(
     );
     if (override) return override.layout;
   }
+  if (design.rhythm === 'custom') return design.catalogLayout;
   if (design.rhythm === 'repeat2')
     return position % 2 === 1 ? design.accentLayout : design.catalogLayout;
   if (design.rhythm === 'repeat3') {
@@ -940,6 +952,12 @@ export function rhythmSummary(design: StoreDesign): string {
   const first = catalogLayoutInfo[design.catalogLayout].label;
   const second = catalogLayoutInfo[design.accentLayout].label;
   const third = catalogLayoutInfo[design.thirdLayout].label;
+  if (design.rhythm === 'custom') {
+    const count = design.categoryLayouts.length;
+    if (count === 0) return `${first} until you give a section its own layout`;
+    if (count === 1) return '1 section has its own layout';
+    return `${count} sections have their own layout`;
+  }
   if (design.rhythm === 'repeat2') return `${first} → ${second}, repeating`;
   if (design.rhythm === 'repeat3')
     return `${first} → ${second} → ${third}, repeating`;

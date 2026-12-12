@@ -123,9 +123,14 @@ export const DESIGN_CATALOG_LAYOUT_KEYS = [
   'poster',
 ] as const;
 
-// Menu sections repeat one layout, a pair, or a triple. The studio keeps the
-// UI to three simple choices: all sections same / 2 layouts / 3 layouts.
-export const DESIGN_RHYTHM_KEYS = ['same', 'repeat2', 'repeat3'] as const;
+// Menu sections repeat one layout, a pair, or a triple, or the owner picks a
+// layout for each section (`custom`). The studio keeps those four choices.
+export const DESIGN_RHYTHM_KEYS = [
+  'same',
+  'repeat2',
+  'repeat3',
+  'custom',
+] as const;
 
 // How the shop's category directory looks. `chips` preserves the classic
 // storefront (no cards), the rest render the photo cards from the design.

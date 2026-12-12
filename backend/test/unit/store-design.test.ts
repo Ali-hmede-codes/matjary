@@ -10,6 +10,7 @@ import {
   DESIGN_CATEGORY_INDEX_STYLE_KEYS,
   DESIGN_COVER_SHAPE_KEYS,
   DESIGN_POST_LAYOUT_KEYS,
+  DESIGN_RHYTHM_KEYS,
   DESIGN_TEMPLATE_KEYS,
 } from '../../apps/api/src/modules/stores/dto/store-design.dto';
 import { storedDesignSettings } from '../../apps/api/src/modules/stores/store-design';
@@ -46,6 +47,17 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
       showProductImages: true,
       showProductDescriptions: false,
       categoryLayouts: [{ categoryId: categoryA, layout: 'menu' }],
+    }).length,
+    0,
+  );
+  assert.equal(
+    designErrors({
+      rhythm: 'custom',
+      catalogLayout: 'cards',
+      categoryLayouts: [
+        { categoryId: categoryA, layout: 'menu' },
+        { categoryId: categoryB, layout: 'poster' },
+      ],
     }).length,
     0,
   );
@@ -108,6 +120,8 @@ test('store design vocabulary stays aligned across layouts', () => {
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('compact'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('banner'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('chips'));
+  assert.ok(DESIGN_RHYTHM_KEYS.includes('custom'));
+  assert.equal(DESIGN_RHYTHM_KEYS.length, 4);
 });
 
 test('saved design drops stale categories, duplicates, and foreign values', () => {
@@ -118,6 +132,7 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
       coverShape: 'waves',
       postsLayout: 'grid',
       thirdLayout: 'menu',
+      rhythm: 'custom',
       categoryIndexStyle: 'split',
       showCategoryImages: true,
       showCategoryAction: false,
@@ -141,6 +156,7 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
     coverShape: 'waves',
     postsLayout: 'grid',
     thirdLayout: 'menu',
+    rhythm: 'custom',
     categoryIndexStyle: 'split',
     showCategoryImages: true,
     showCategoryAction: false,

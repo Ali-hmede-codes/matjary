@@ -12,6 +12,7 @@ import {
   coverShapes,
   defaultDesign,
   designPresets,
+  designRhythms,
   designTheme,
   designWithPreset,
   hasSavedDesign,
@@ -19,6 +20,7 @@ import {
   postLayoutInfo,
   postLayouts,
   resolveCategoryLayout,
+  rhythmInfo,
   rhythmSummary,
 } from './design.ts';
 
@@ -206,7 +208,51 @@ test('old rhythm values keep their meaning after the redesign', () => {
   assert.equal(normalizeDesign({ rhythm: 'every2' }).rhythm, 'repeat2');
   assert.equal(normalizeDesign({ rhythm: 'every3' }).rhythm, 'repeat2');
   assert.equal(normalizeDesign({ rhythm: 'uniform' }).rhythm, 'same');
-  assert.equal(normalizeDesign({ rhythm: 'custom' }).rhythm, 'same');
+  // The earlier studio already used `custom` for per-section overrides, so a
+  // saved row keeps its meaning instead of losing its picks to a fallback.
+  assert.equal(normalizeDesign({ rhythm: 'custom' }).rhythm, 'custom');
+});
+
+test('custom rhythm gives every section its own layout', () => {
+  const design = normalizeDesign({
+    catalogLayout: 'list',
+    rhythm: 'custom',
+    categoryLayouts: [
+      { categoryId: categoryA, layout: 'menu' },
+      { categoryId: categoryB, layout: 'featured' },
+    ],
+  });
+  assert.equal(design.rhythm, 'custom');
+  // A picked section keeps its layout in any position; an unpicked one falls
+  // back to layout 1, including the "More items" group that has no category id.
+  assert.equal(resolveCategoryLayout(design, 0, categoryA), 'menu');
+  assert.equal(resolveCategoryLayout(design, 7, categoryA), 'menu');
+  assert.equal(resolveCategoryLayout(design, 1, categoryB), 'featured');
+  assert.equal(resolveCategoryLayout(design, 2, 'uncategorized'), 'list');
+  assert.equal(resolveCategoryLayout(design, 2), 'list');
+  assert.equal(rhythmSummary(design), '2 sections have their own layout');
+  assert.equal(
+    rhythmSummary(
+      normalizeDesign({
+        rhythm: 'custom',
+        categoryLayouts: [{ categoryId: categoryA, layout: 'cards' }],
+      }),
+    ),
+    '1 section has its own layout',
+  );
+  assert.equal(
+    rhythmSummary(normalizeDesign({ rhythm: 'custom', catalogLayout: 'menu' })),
+    'Menu until you give a section its own layout',
+  );
+});
+
+test('every rhythm has a label, a hint and a distinct choice', () => {
+  assert.equal(designRhythms.length, 4);
+  assert.ok(designRhythms.includes('custom'));
+  for (const rhythm of designRhythms) {
+    assert.ok(rhythmInfo[rhythm].label.length > 0, rhythm);
+    assert.ok(rhythmInfo[rhythm].hint.length > 0, rhythm);
+  }
 });
 
 test('an explicit section layout wins over the repeat', () => {
