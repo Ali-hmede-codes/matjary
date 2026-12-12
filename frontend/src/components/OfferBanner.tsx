@@ -1,5 +1,4 @@
 import './OfferBanner.css';
-import { BadgePercent, Sparkles } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import {
   offerHeadline,
@@ -16,6 +15,10 @@ import {
  * design instead of a fixed campaign graphic. The cart applies the percentage
  * when the shop has one; a shop without a cart states that shoppers should
  * mention the offer instead.
+ *
+ * The motion is deliberately one quiet gesture: the ticket rises in once and a
+ * slow light band crosses it every few seconds. `prefers-reduced-motion` turns
+ * both off.
  */
 export function OfferBanner({
   design,
@@ -37,7 +40,6 @@ export function OfferBanner({
       aria-label={`Shop offer: ${offer.percent}% off`}
       style={style}
     >
-      <span className="shop-offer-glow" aria-hidden="true" />
       <span className="shop-offer-badge" aria-hidden="true">
         <span className="shop-offer-badge-value">
           <strong>{offer.percent}</strong>
@@ -46,9 +48,7 @@ export function OfferBanner({
         <small>off</small>
       </span>
       <div className="shop-offer-copy">
-        <p className="shop-offer-eyebrow">
-          <Sparkles size={13} aria-hidden="true" /> Shop offer
-        </p>
+        <p className="shop-offer-eyebrow">Shop-wide offer</p>
         <p className="shop-offer-title" dir="auto">
           {offerHeadline(offer, restaurant)}
         </p>
@@ -56,9 +56,6 @@ export function OfferBanner({
           {offerNote(offer, cartEnabled)}
         </p>
       </div>
-      <span className="shop-offer-tag" aria-hidden="true">
-        <BadgePercent size={15} /> Shop-wide
-      </span>
     </aside>
   );
 }
