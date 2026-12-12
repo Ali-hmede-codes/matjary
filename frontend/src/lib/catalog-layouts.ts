@@ -214,6 +214,6 @@ export const catalogLayoutInfo: Record<CatalogLayout, CatalogLayoutInfo> = {
   poster: {
     label: 'Poster card',
     hint: 'A tall full-bleed photo with the copy and a full-width buy bar.',
-    ratio: '2:3',
+    ratio: '3:4',
   },
 };

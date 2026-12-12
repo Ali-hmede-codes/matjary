@@ -146,19 +146,19 @@ function PosterGrid({
 }
 
 /**
- * Poster card: one tall 2:3 photo per card, exactly like a printed poster — the
+ * Poster card: one tall 3:4 photo per card, exactly like a printed poster — the
  * sale pill in the corner, the dots of a small gallery, then the name, price,
  * description and tags over a scrim, with the buy action as a full-width bar.
  */
 export const posterGrid: CatalogGrid = {
   key: 'poster',
   wire: [
-    [2, 2, 11, 16],
-    [15, 2, 11, 16],
-    [28, 2, 10, 15],
-    [2, 20, 11, 16],
-    [15, 20, 11, 16],
-    [28, 20, 10, 15],
+    [2, 2, 11, 15],
+    [15, 2, 11, 15],
+    [28, 2, 10, 14],
+    [2, 19, 11, 15],
+    [15, 19, 11, 15],
+    [28, 19, 10, 14],
   ],
   skeleton: { shape: 'card', rows: 6, frame: 'layout-poster' },
   imageLed: true,
