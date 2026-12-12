@@ -36,7 +36,7 @@ import {
   emptyCartResponseDto,
   toCartResponseDto,
   formatCurrency,
-  formatLbpCurrency,
+  formatSecondaryCurrency,
 } from './dto/cart-response.dto';
 
 @Injectable()
@@ -624,20 +624,22 @@ export class CartsService {
       const totalCents = subtotal.toString();
       const currency = cart.currency;
       const formattedTotal = formatCurrency(totalCents, currency);
-      const lbpRate =
-        currency.toUpperCase() === 'USD'
-          ? await this.lbpExchangeRate(store)
-          : 0;
-      const lbpTotal =
-        lbpRate > 0 ? formatLbpCurrency(totalCents, lbpRate) : null;
+      // The platform rate is pounds per dollar. With the shop's converted
+      // price line on, an LBP cart also prints its dollar total and a USD cart
+      // prints its pound total.
+      const conversionRate = await this.lbpExchangeRate(store);
+      const secondaryTotal =
+        conversionRate > 0
+          ? formatSecondaryCurrency(totalCents, currency, conversionRate)
+          : null;
 
       // Build WhatsApp message
       const message = this.buildWhatsAppMessage(
         store.name,
         items,
         formattedTotal,
-        lbpTotal,
-        lbpRate,
+        secondaryTotal,
+        conversionRate,
         currency,
         dto.customerNotes ?? '',
         dto.customerName ?? '',
@@ -663,7 +665,7 @@ export class CartsService {
         currency,
         offerPercent,
         discountCents,
-        lbpTotal,
+        secondaryTotal,
         branchId: branch?.id ?? null,
         branchName: branch?.name ?? null,
       };
@@ -681,9 +683,10 @@ export class CartsService {
   }
 
   /**
-   * The platform's USD->LBP rate for shops that opted into pound prices.
-   * This line is display-only, so an unreadable rate never blocks an order:
-   * the message simply stays in USD, exactly as before the feature existed.
+   * The platform's pounds-per-dollar rate for shops that show the other
+   * currency. It converts in both directions at checkout, so an unreadable
+   * rate never blocks an order: the message simply keeps the cart's own
+   * currency, exactly as before the converted line existed.
    */
   private async lbpExchangeRate(store: Store): Promise<number> {
     if (!store.showPricesInLbp) return 0;
@@ -714,8 +717,8 @@ export class CartsService {
     storeName: string,
     items: CartItem[],
     total: string,
-    lbpTotal: string | null,
-    lbpRate: number,
+    secondaryTotal: string | null,
+    conversionRate: number,
     currency: string,
     customerNotes: string,
     customerName: string,
@@ -751,12 +754,17 @@ export class CartsService {
         BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
         BigInt(item.quantity);
       const formattedLineTotal = formatCurrency(lineTotal.toString(), currency);
-      const formattedLineLbp =
-        lbpRate > 0
-          ? ` (${formatLbpCurrency(lineTotal.toString(), lbpRate)})`
-          : '';
+      const secondaryLine =
+        conversionRate > 0
+          ? formatSecondaryCurrency(
+              lineTotal.toString(),
+              currency,
+              conversionRate,
+            )
+          : null;
+      const formattedLineSecondary = secondaryLine ? ` (${secondaryLine})` : '';
       lines.push(
-        `• ${item.productName} x${item.quantity} = ${formattedLineTotal}${formattedLineLbp}`,
+        `• ${item.productName} x${item.quantity} = ${formattedLineTotal}${formattedLineSecondary}`,
       );
       if (item.selectedOptions?.length) {
         // A multiple-choice group contributes several values with one name;
@@ -789,7 +797,9 @@ export class CartsService {
         `*Shop offer (${offerPercent}%):* -${formatCurrency(discountCents, currency)}`,
       );
     }
-    lines.push(`*Total:* ${total}${lbpTotal ? ` (${lbpTotal})` : ''}`);
+    lines.push(
+      `*Total:* ${total}${secondaryTotal ? ` (${secondaryTotal})` : ''}`,
+    );
     lines.push('');
 
     if (customerNotes) {

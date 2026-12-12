@@ -767,6 +767,12 @@ test('LBP prices convert exact USD cents only when the shop opts in', () => {
   assert.equal(lbpPriceLabel('1050', 'USD', 89_500), '939,750 LBP');
   assert.equal(lbpPriceLabel('1050', 'EUR', 89_500), null);
   assert.equal(lbpPriceLabel('1050', 'USD', null), null);
+  // The converted line works in both directions: an LBP price also reads in
+  // dollars, using the same platform rate.
+  assert.equal(lbpPriceLabel('35000000', 'LBP', 89_500), '$3.91');
+  assert.equal(lbpPriceLabel('8950000', 'LBP', 89_500), '$1.00');
+  assert.equal(lbpPriceLabel('35000000', 'LBP', null), null);
+  assert.equal(lbpPriceLabel('35000000', 'EUR', 89_500), null);
 });
 
 test('product LBP labels keep the lowest reachable price and the from prefix', () => {
@@ -791,6 +797,23 @@ test('product LBP labels keep the lowest reachable price and the from prefix', (
   assert.equal(
     productLbpPriceLabel({ priceCents: '1000', currency: 'USD' }, null),
     null,
+  );
+  assert.equal(
+    productLbpPriceLabel({ priceCents: '35000000', currency: 'LBP' }, 89_500),
+    '$3.91',
+  );
+  assert.equal(
+    productLbpPriceLabel(
+      {
+        priceCents: '35000000',
+        currency: 'LBP',
+        options: [
+          { name: 'Size', values: [{ label: 'S', priceCents: '17500000' }] },
+        ],
+      },
+      89_500,
+    ),
+    'from $1.96',
   );
 });
 

@@ -312,7 +312,9 @@ export function ContentEditor({
   const [price, setPrice] = useState(
     item?.priceCents ? decimalPrice(item.priceCents) : '',
   );
-  const [currency, setCurrency] = useState(item?.currency || 'USD');
+  const [currency, setCurrency] = useState(
+    item?.currency || store.currency || 'USD',
+  );
   // A sale is one optional old price beside the amount the item charges. For a
   // post the same switch edits the linked item, because that is the row whose
   // price the post and the shop both print.
@@ -1279,7 +1281,8 @@ export function ContentEditor({
                   maxLength={18}
                 />
                 <small>
-                  Used when an option value has no price of its own.
+                  Used when an option value has no price of its own. Amounts are
+                  in {currency}.
                 </small>
               </label>
               <label>
@@ -1302,6 +1305,10 @@ export function ContentEditor({
                     <option key={c}>{c}</option>
                   ))}
                 </select>
+                <small>
+                  New items default to your shop currency (
+                  {store.currency || 'USD'}). Existing items keep theirs.
+                </small>
               </label>
             </div>
             {priceError && (

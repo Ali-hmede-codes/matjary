@@ -538,8 +538,11 @@ export class StoresService {
         if (dto.enableWhatsAppCheckout !== undefined)
           store.enableWhatsAppCheckout = dto.enableWhatsAppCheckout;
       }
-      // Display preference only: no plan gate, because the shop still sells in
-      // USD and the LBP line is generated from the platform rate.
+      // The shop's currency is a preference for new items, never a conversion
+      // of saved prices; the display toggle below is separate.
+      if (dto.currency !== undefined) store.currency = dto.currency;
+      // Display preference only: no plan gate, because prices keep their own
+      // currency and the converted line is generated from the platform rate.
       if (dto.showPricesInLbp !== undefined)
         store.showPricesInLbp = dto.showPricesInLbp;
       await assertMediaAttachment(

@@ -115,7 +115,11 @@ export class StoreResponseDto {
   businessCategoryLabel!: string;
   enableCart!: boolean;
   enableWhatsAppCheckout!: boolean;
-  // Public opt-in: the storefront prints a small LBP price under each USD one.
+  // The shop's currency for new items. Each item still reports its own
+  // currency, so a mixed catalogue stays readable.
+  currency!: string;
+  // Public opt-in: the storefront prints each price in the other currency
+  // (USD→LBP or LBP→USD) when the platform rate is available.
   showPricesInLbp!: boolean;
   // The storefront hides a turned-off section; the dashboard uses the same
   // flags to explain where the plan allowance went.
@@ -210,6 +214,7 @@ export function toStoreResponseDto(
     businessCategoryLabel: businessCategoryLabel(store.businessCategory),
     enableCart: store.enableCart,
     enableWhatsAppCheckout: store.enableWhatsAppCheckout,
+    currency: store.currency,
     showPricesInLbp: store.showPricesInLbp,
     enablePostsSection: store.enablePostsSection,
     enableProductsSection: store.enableProductsSection,

@@ -543,9 +543,9 @@ export function linkCompareAtPriceCents(
 }
 
 /**
- * The platform rate to print under USD prices, or null when this shop keeps
- * them in dollars. Both the owner opt-in and the administrator's rate must be
- * present; anything else falls back to today's USD-only shopfront.
+ * The platform rate for the shop's converted price line, or null when the
+ * owner has not turned it on. The name is historical: the line now converts
+ * in both directions, from each item's own currency.
  */
 export function lbpRateFor(
   lbpExchangeRate: number | null | undefined,
@@ -559,7 +559,7 @@ export function lbpRateFor(
 /**
  * Exact pounds for a USD-cent amount, rounded half up. The pound has no
  * subunit in daily use, so the label is a whole number with separators.
- * Display only: the shop still sells at the USD price.
+ * Display only: the shop still charges at the item's own price.
  */
 export function formatLbpPrice(usdCents: string, rate: number): string | null {
   if (!/^\d+$/u.test(usdCents) || !Number.isInteger(rate) || rate <= 0)
@@ -570,14 +570,37 @@ export function formatLbpPrice(usdCents: string, rate: number): string | null {
   }).format(pounds)} LBP`;
 }
 
-/** A small LBP label for a USD price, or null when the shop shows dollars only. */
+/**
+ * Exact USD for an LBP-cent amount, rounded half up to the cent. The platform
+ * rate is the number of pounds per dollar, so dollars = pounds / rate.
+ * Display only: the shop still charges in pounds.
+ */
+export function formatUsdFromLbp(
+  lbpCents: string,
+  rate: number,
+): string | null {
+  if (!/^\d+$/u.test(lbpCents) || !Number.isInteger(rate) || rate <= 0)
+    return null;
+  const usdCents = (BigInt(lbpCents) + BigInt(rate) / 2n) / BigInt(rate);
+  return formatProductPrice(usdCents.toString(), 'USD');
+}
+
+/**
+ * The small "other currency" line under a price: LBP under a USD price, or
+ * USD under an LBP price. The historical lbp name is kept because the original
+ * setting was one-way; the conversion is now two-way and follows the item's
+ * own currency, so a mixed catalogue stays readable.
+ */
 export function lbpPriceLabel(
-  usdCents: string,
+  cents: string,
   currency: string,
   rate: number | null | undefined,
 ): string | null {
-  if (!rate || currency.toUpperCase() !== 'USD') return null;
-  return formatLbpPrice(usdCents, rate);
+  if (!rate) return null;
+  const code = currency.toUpperCase();
+  if (code === 'USD') return formatLbpPrice(cents, rate);
+  if (code === 'LBP') return formatUsdFromLbp(cents, rate);
+  return null;
 }
 
 export function productLbpPriceLabel(

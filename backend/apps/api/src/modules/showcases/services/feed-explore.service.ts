@@ -1165,7 +1165,8 @@ export class FeedExploreService {
               hasVerificationBadge: verificationBadgeInfo(store).visible,
               verificationBadgeExpiresAt: store.verificationBadgeExpiresAt,
               // Shoppable posts print the linked price; the card needs the
-              // shop's own display choice to add the LBP line.
+              // shop's own display choice to add the converted line (either
+              // direction follows the linked item's currency).
               showPricesInLbp: store.showPricesInLbp,
               businessCategory: businessCategoryDefinition(
                 store.businessCategory,

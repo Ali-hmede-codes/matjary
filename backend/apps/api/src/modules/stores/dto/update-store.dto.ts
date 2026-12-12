@@ -8,6 +8,7 @@ import {
   ValidateNested,
   IsUrl,
   IsEnum,
+  IsIn,
   IsNumber,
   IsBoolean,
   IsArray,
@@ -134,7 +135,14 @@ export class UpdateStoreDto {
   @IsBoolean()
   enableWhatsAppCheckout?: boolean;
 
-  // Display-only currency hint for the public shop. Stored prices stay in USD.
+  // The shop's currency for new items. Existing item prices are not converted.
+  @IsOptional()
+  @IsIn(['USD', 'LBP'])
+  currency?: 'USD' | 'LBP';
+
+  // Display-only: when on, each item's price also appears in the other
+  // currency at the platform rate (USD→LBP or LBP→USD). The historic column
+  // name is kept; it is now a two-way preference, never a cart change.
   @IsOptional()
   @IsBoolean()
   showPricesInLbp?: boolean;

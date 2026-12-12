@@ -545,10 +545,17 @@ export class Store extends BaseEntity {
   @Column({ name: 'enable_whatsapp_checkout', type: 'boolean', default: true })
   enableWhatsAppCheckout!: boolean;
 
-  // Display-only: the storefront also prints each USD price in Lebanese pounds
-  // when the administrator has set a platform rate. Never changes cart totals.
+  // Display-only: the storefront also prints each price in the other currency
+  // (USD→LBP or LBP→USD) when the administrator has set a platform rate. Never
+  // changes cart totals.
   @Column({ name: 'show_prices_in_lbp', type: 'boolean', default: false })
   showPricesInLbp!: boolean;
+
+  // The shop's primary currency for new items and the settings copy. Existing
+  // items keep the currency they were saved in; the two-way converted line is
+  // driven by each item's own currency, not by this preference.
+  @Column({ name: 'currency', type: 'char', length: 3, default: 'USD' })
+  currency: string = 'USD';
 
   // A turned-off section keeps its rows (editable and counted) but disappears
   // from the storefront and cannot receive new content. Once the same section is

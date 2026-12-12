@@ -55,8 +55,9 @@ export class CheckoutResponseDto {
   // The offer that shaped this total, so the confirmation can name it.
   offerPercent!: number;
   discountCents!: string;
-  // Exact LBP total when the shop displays pounds; null keeps the message in USD.
-  lbpTotal!: string | null;
+  // The total in the other currency when the shop shows a converted price;
+  // null keeps the order message in the cart's own currency.
+  secondaryTotal!: string | null;
   branchId!: string | null;
   branchName!: string | null;
 }
@@ -197,11 +198,33 @@ export function formatCurrency(cents: string, currency: string): string {
 /**
  * Exact pounds for a USD-cent amount, rounded half up. The pound has no
  * subunit in daily use, so the label stays a whole number with separators.
- * Display only: cart and order arithmetic remain in USD cents.
+ * Display only: cart and order arithmetic remain in the cart's own currency.
  */
 export function formatLbpCurrency(usdCents: string, rate: number): string {
   const pounds = (BigInt(usdCents) * BigInt(rate) + 50n) / 100n;
   return `${new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 0,
   }).format(pounds)} LBP`;
+}
+
+/**
+ * The other-currency amount for an order message: pounds when the cart is in
+ * dollars, dollars when the cart is in pounds. Other currencies stay in their
+ * single amount, exactly as before the two-way display existed.
+ */
+export function formatSecondaryCurrency(
+  cents: string,
+  currency: string,
+  rate: number,
+): string | null {
+  if (!Number.isInteger(rate) || rate <= 0 || !/^\d+$/u.test(cents))
+    return null;
+  const code = currency.toUpperCase();
+  if (code === 'USD') return formatLbpCurrency(cents, rate);
+  if (code === 'LBP') {
+    // The platform rate is pounds per dollar, so dollars = pounds / rate.
+    const usdCents = (BigInt(cents) + BigInt(rate) / 2n) / BigInt(rate);
+    return formatCurrency(usdCents.toString(), 'USD');
+  }
+  return null;
 }

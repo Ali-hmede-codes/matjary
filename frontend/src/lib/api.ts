@@ -38,8 +38,11 @@ export interface Store {
   businessCategoryLabel?: string | null;
   // The owner's saved visual system; the storefront renders this exact look.
   designSettings?: DesignSettingsInput | null;
-  // Owner opt-in: prices also appear in LBP at the platform rate.
+  // Owner opt-in: prices also appear in the other currency (USD→LBP or
+  // LBP→USD) at the platform rate. The historical field name is kept.
   showPricesInLbp?: boolean;
+  // The shop's currency for new items; existing items keep their own currency.
+  currency?: 'USD' | 'LBP';
   // This shop's plan and settings allow cart orders. A shop without a cart
   // shows the same offer banner but asks shoppers to mention it instead.
   enableCart?: boolean;

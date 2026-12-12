@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import type { QueryRunner } from 'typeorm';
 import type { DesignSettings } from '../../libs/database/src/entities';
+import { UpdateStoreDto } from '../../apps/api/src/modules/stores/dto/update-store.dto';
+import { ShopCurrency1796510400000 } from '../../libs/database/src/migrations/1796510400000-ShopCurrency';
 import {
   StoreDesignSettingsDto,
   DESIGN_CATALOG_LAYOUT_KEYS,
@@ -212,6 +215,34 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
     ),
     { categoryLayouts: [{ categoryId: 'some-category', layout: 'cards' }] },
   );
+});
+
+test('the shop currency is validated and migrates reversibly', async () => {
+  const storeErrors = (value: unknown) =>
+    validateSync(plainToInstance(UpdateStoreDto, value), { whitelist: true });
+  assert.equal(storeErrors({ currency: 'USD' }).length, 0);
+  assert.equal(storeErrors({ currency: 'LBP' }).length, 0);
+  // Only the two currencies used in Lebanon are shop preferences; item-level
+  // currencies stay available on the product editor for imported catalogues.
+  assert.ok(storeErrors({ currency: 'EUR' }).length > 0);
+  assert.ok(storeErrors({ currency: 'usd' }).length > 0);
+
+  const queries: string[] = [];
+  const runner = {
+    query: async (sql: string) => {
+      queries.push(sql);
+    },
+  } as unknown as QueryRunner;
+  const migration = new ShopCurrency1796510400000();
+  await migration.up(runner);
+  assert.equal(queries.length, 1);
+  assert.match(
+    queries[0] ?? '',
+    /ADD COLUMN `currency` CHAR\(3\) NOT NULL DEFAULT 'USD'/u,
+  );
+  queries.length = 0;
+  await migration.down(runner);
+  assert.equal(queries[0], 'ALTER TABLE `stores` DROP COLUMN `currency`');
 });
 
 test('saved design overrides are bounded', () => {

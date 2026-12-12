@@ -29,6 +29,8 @@ function cartFixture(
     items?: CartItem[];
     products?: Product[];
     designSettings?: Store['designSettings'];
+    showPricesInLbp?: boolean;
+    lbpExchangeRate?: number;
   } = {},
 ) {
   const store = Object.assign(new Store(), {
@@ -38,7 +40,8 @@ function cartFixture(
     ownerId: 'owner-1',
     enableCart: true,
     enableWhatsAppCheckout: true,
-    showPricesInLbp: false,
+    showPricesInLbp: options.showPricesInLbp ?? false,
+    currency: 'USD',
     socialMediaLinks: { whatsapp: '9611234567' },
     designSettings: options.designSettings ?? null,
   });
@@ -107,7 +110,11 @@ function cartFixture(
     carts as never,
     cartItems as never,
     { findOne: async () => null, findOneBy: async () => null } as never,
-    { findOneBy: async () => null } as never,
+    {
+      findOneBy: async () => ({
+        lbpExchangeRate: options.lbpExchangeRate ?? 0,
+      }),
+    } as never,
   );
   return { service, calls, store, products, items };
 }
@@ -419,6 +426,53 @@ test('a pound cart prints whole pounds without a pinned .00 tail', async () => {
   // space between the code and the number).
   assert.match(result.message, /\*Total:\* LBP\u00A0350,000/u);
   assert.doesNotMatch(result.message, /\.00/u);
+});
+
+test('a pound cart also prints its dollar total when the owner enables it', async () => {
+  const { service } = cartFixture({
+    cart: activeCart({ currency: 'LBP' }),
+    items: [line({ unitPriceCents: '35000000', quantity: 1 })],
+    products: [product({ priceCents: '35000000', currency: 'LBP' })],
+    showPricesInLbp: true,
+    lbpExchangeRate: 89_500,
+  });
+  const result = await service.checkout(
+    'shop',
+    {
+      customerName: 'Sara',
+      customerPhone: '9611234567',
+      customerNotes: '',
+    } as never,
+    undefined,
+    'visitor-a',
+  );
+  // 350,000 LBP / 89,500 = $3.91, rounded half up to the cent.
+  assert.equal(result.totalCents, '35000000');
+  assert.equal(result.currency, 'LBP');
+  assert.equal(result.secondaryTotal, '$3.91');
+  assert.match(result.message, /• Item x1 = LBP\u00A0350,000 \(\$3\.91\)/u);
+  assert.match(result.message, /\*Total:\* LBP\u00A0350,000 \(\$3\.91\)/u);
+});
+
+test('the converted line stays off when the owner has not enabled it', async () => {
+  const { service } = cartFixture({
+    cart: activeCart({ currency: 'LBP' }),
+    items: [line({ unitPriceCents: '35000000', quantity: 1 })],
+    products: [product({ priceCents: '35000000', currency: 'LBP' })],
+    lbpExchangeRate: 89_500,
+  });
+  const result = await service.checkout(
+    'shop',
+    {
+      customerName: 'Sara',
+      customerPhone: '9611234567',
+      customerNotes: '',
+    } as never,
+    undefined,
+    'visitor-a',
+  );
+  assert.equal(result.secondaryTotal, null);
+  assert.doesNotMatch(result.message, /\$3\.91/u);
 });
 
 test('shared stock is still summed across option combinations', async () => {

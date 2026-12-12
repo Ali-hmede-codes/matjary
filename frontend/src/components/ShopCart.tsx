@@ -193,14 +193,14 @@ export function ShopCart({
               <strong>
                 {formatProductPrice(checkout.totalCents, checkout.currency)}
               </strong>
-              {(checkout.lbpTotal ??
+              {(checkout.secondaryTotal ??
                 lbpPriceLabel(
                   checkout.totalCents,
                   checkout.currency,
                   lbpRate,
                 )) && (
                 <small className="price-lbp">
-                  {checkout.lbpTotal ??
+                  {checkout.secondaryTotal ??
                     lbpPriceLabel(
                       checkout.totalCents,
                       checkout.currency,

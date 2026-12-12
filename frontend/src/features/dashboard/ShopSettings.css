@@ -19,6 +19,47 @@
 .shop-settings-usage .panel-usage:last-child {
   border-bottom: 0;
 }
+/* Two flat currency choices. The owner's new items start in the selected
+   currency; saved items keep their own, so the control never claims to
+   convert existing prices. */
+.shop-currency-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.panel-app .shop-currency-option {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--panel-ink);
+  text-align: start;
+}
+.panel-app .shop-currency-option strong {
+  font-size: 13px;
+}
+.panel-app .shop-currency-option small {
+  color: var(--panel-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.panel-app .shop-currency-option:hover {
+  border-color: #b9c8be;
+}
+.panel-app .shop-currency-option.is-selected {
+  border-color: var(--panel-green);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel-green) 18%, transparent);
+  background: #f6faf7;
+}
+.shop-currency-note {
+  margin: 10px 0 14px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
 .shop-settings-aside {
   display: grid;
   gap: 14px;

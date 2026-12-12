@@ -47,8 +47,9 @@ export interface CartCheckout {
   // The shop offer that shaped this total, when there was one.
   offerPercent?: number;
   discountCents?: string;
-  // Exact LBP total when the shop displays pounds; null keeps the order in USD.
-  lbpTotal?: string | null;
+  // The total in the other currency when the shop shows a converted price;
+  // null keeps the order in the cart's own currency.
+  secondaryTotal?: string | null;
   branchId?: string | null;
   branchName?: string | null;
 }

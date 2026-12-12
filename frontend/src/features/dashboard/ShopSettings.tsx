@@ -95,6 +95,9 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
   const [whatsapp, setWhatsapp] = useState(
     Boolean(store.enableWhatsAppCheckout),
   );
+  const [currency, setCurrency] = useState<'USD' | 'LBP'>(
+    store.currency === 'LBP' ? 'LBP' : 'USD',
+  );
   const [lbp, setLbp] = useState(Boolean(store.showPricesInLbp));
   const [postsSection, setPostsSection] = useState(
     store.enablePostsSection !== false,
@@ -108,6 +111,7 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
   const snapshot = JSON.stringify({
     cart,
     whatsapp,
+    currency,
     lbp,
     postsSection,
     productsSection,
@@ -130,10 +134,12 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
     if (busy || !dirty) return;
     // Send only what changed: re-sending a saved feature the plan no longer
     // includes would be rejected instead of leaving the shop untouched.
-    const patch: Record<string, boolean> = {};
+    const patch: Record<string, boolean | string> = {};
     if (cart !== Boolean(store.enableCart)) patch.enableCart = cart;
     if (whatsapp !== Boolean(store.enableWhatsAppCheckout))
       patch.enableWhatsAppCheckout = whatsapp;
+    if (currency !== (store.currency === 'LBP' ? 'LBP' : 'USD'))
+      patch.currency = currency;
     if (lbp !== Boolean(store.showPricesInLbp)) patch.showPricesInLbp = lbp;
     if (postsSection !== (store.enablePostsSection !== false))
       patch.enablePostsSection = postsSection;
@@ -155,6 +161,7 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
       await savedStore(updated);
       setCart(Boolean(updated.enableCart));
       setWhatsapp(Boolean(updated.enableWhatsAppCheckout));
+      setCurrency(updated.currency === 'LBP' ? 'LBP' : 'USD');
       setLbp(Boolean(updated.showPricesInLbp));
       setPostsSection(updated.enablePostsSection !== false);
       setProductsSection(updated.enableProductsSection !== false);
@@ -237,8 +244,37 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
             id="shop-prices"
             icon={Wallet}
             title="Prices"
-            hint="Items stay priced in US dollars; the LBP line is a display helper."
+            hint="Choose the currency new items start in, and whether shoppers also see the other currency."
           >
+            <div
+              className="shop-currency-choice"
+              role="radiogroup"
+              aria-label="Shop currency"
+            >
+              {(['USD', 'LBP'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={currency === code}
+                  disabled={busy}
+                  className={`shop-currency-option ${currency === code ? 'is-selected' : ''}`}
+                  onClick={() => setCurrency(code)}
+                >
+                  <strong>
+                    {code === 'USD' ? 'US dollar' : 'Lebanese pound'}
+                  </strong>
+                  <small>
+                    {code === 'USD' ? 'e.g. $12.50' : 'e.g. 350,000 LBP'}
+                  </small>
+                </button>
+              ))}
+            </div>
+            <p className="panel-muted shop-currency-note">
+              New items start in{' '}
+              {currency === 'USD' ? 'US dollars' : 'Lebanese pounds'}. Existing
+              items keep the currency they were saved in.
+            </p>
             <label className="panel-toggle">
               <input
                 type="checkbox"
@@ -246,12 +282,14 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
                 disabled={busy || (!settings.lbpExchangeRate && !lbp)}
                 onChange={(event) => setLbp(event.target.checked)}
               />
-              Show prices in Lebanese pounds
+              {currency === 'LBP'
+                ? 'Show prices in US dollars'
+                : 'Show prices in Lebanese pounds'}
               <small>
                 {settings.lbpExchangeRate
                   ? `${new Intl.NumberFormat('en-US').format(
                       settings.lbpExchangeRate,
-                    )} LBP = $1. ${settings.siteName} sets this rate.`
+                    )} LBP = $1. ${settings.siteName} sets this rate. The extra line is display only and follows each item’s own currency.`
                   : `You can turn this on once ${settings.siteName} sets the LBP exchange rate.`}
               </small>
             </label>
