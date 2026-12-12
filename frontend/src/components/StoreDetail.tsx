@@ -13,6 +13,7 @@ import type { ShopCartController } from '../hooks/useShopCart';
 import { ShopCart } from './ShopCart';
 import { ShopCartDock, ShopToast } from './ShopCartDock';
 import { ProductOptionsProvider } from './options/ProductOptionsProvider';
+import { OfferBanner } from './OfferBanner';
 import { StoreAvatar, StoreVerifiedBadge } from './StoreAvatar';
 
 /** Absolute media URL for canonical/OG metadata (relative local keys included). */
@@ -104,6 +105,11 @@ export function StoreDetailShell({
           </div>
         </header>
         <main id="shop-detail-main" className="shop-detail-main">
+          <OfferBanner
+            design={presentation.design}
+            restaurant={presentation.restaurant}
+            cartEnabled={store.enableCart !== false}
+          />
           {children}
         </main>
         <footer className="shop-detail-footer">

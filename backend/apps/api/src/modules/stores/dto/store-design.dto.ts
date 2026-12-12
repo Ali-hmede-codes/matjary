@@ -3,12 +3,24 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsOptional,
+  IsString,
   IsUUID,
+  Max,
+  MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import type { DesignCategoryLayout, DesignSettings } from '@app/database';
+import {
+  SHOP_OFFER_MAX_PERCENT,
+  SHOP_OFFER_MIN_PERCENT,
+  SHOP_OFFER_NOTE_MAX_LENGTH,
+  SHOP_OFFER_TITLE_MAX_LENGTH,
+  type DesignCategoryLayout,
+  type DesignSettings,
+} from '@app/database';
 
 // Keep these lists in sync with frontend/src/lib/design.ts. They are the only
 // keys the storefront knows how to render, so anything else is rejected at the
@@ -216,6 +228,28 @@ export class StoreDesignSettingsDto implements DesignSettings {
   @IsOptional()
   @IsBoolean()
   splitCategoryTitle?: boolean;
+
+  // Shop-wide promotion. The percentage is applied to cart totals when the
+  // shop has a cart, so the bound is what a shopper can actually pay.
+  @IsOptional()
+  @IsBoolean()
+  offerEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(SHOP_OFFER_MIN_PERCENT)
+  @Max(SHOP_OFFER_MAX_PERCENT)
+  offerPercent?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHOP_OFFER_TITLE_MAX_LENGTH)
+  offerTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHOP_OFFER_NOTE_MAX_LENGTH)
+  offerNote?: string;
 
   // Sparse per-section overrides. Bounded so one owner cannot store an
   // unbounded JSON document in the store row.

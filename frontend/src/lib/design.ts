@@ -185,6 +185,25 @@ export interface DesignCategoryLayout {
   layout: CatalogLayout;
 }
 
+// ---------------------------------------------------------------------------
+// Shop-wide offer
+// ---------------------------------------------------------------------------
+// One percentage for the whole shop. The storefront paints it as a ticket-like
+// banner and, when the shop has a cart, the cart API applies it to every line
+// total. The offer is stored inside the design JSON so a shop page and its
+// cart read the same value without another request.
+export const shopOfferMinPercent = 1;
+export const shopOfferMaxPercent = 90;
+export const shopOfferDefaultPercent = 10;
+export const shopOfferTitleLimit = 48;
+export const shopOfferNoteLimit = 120;
+
+export interface ShopOffer {
+  percent: number;
+  title: string;
+  note: string;
+}
+
 /** Raw JSON as returned by the API; every field is untrusted. */
 export interface DesignSettingsInput {
   template?: string | null;
@@ -205,6 +224,10 @@ export interface DesignSettingsInput {
   showCategoryImages?: boolean | null;
   showCategoryAction?: boolean | null;
   splitCategoryTitle?: boolean | null;
+  offerEnabled?: boolean | null;
+  offerPercent?: number | null;
+  offerTitle?: string | null;
+  offerNote?: string | null;
   showProductImages?: boolean | null;
   showProductDescriptions?: boolean | null;
 }
@@ -228,6 +251,10 @@ export interface StoreDesign {
   showCategoryImages: boolean;
   showCategoryAction: boolean;
   splitCategoryTitle: boolean;
+  offerEnabled: boolean;
+  offerPercent: number;
+  offerTitle: string;
+  offerNote: string;
   showProductImages: boolean;
   showProductDescriptions: boolean;
 }
@@ -740,6 +767,10 @@ export const defaultDesign: StoreDesign = {
   showCategoryImages: true,
   showCategoryAction: true,
   splitCategoryTitle: true,
+  offerEnabled: false,
+  offerPercent: shopOfferDefaultPercent,
+  offerTitle: '',
+  offerNote: '',
   showProductImages: true,
   showProductDescriptions: true,
 };
@@ -768,6 +799,7 @@ export function hasSavedDesign(settings?: unknown): boolean {
     typeof value.accentLayout === 'string' ||
     typeof value.rhythm === 'string' ||
     typeof value.categoryIndexStyle === 'string' ||
+    typeof value.offerEnabled === 'boolean' ||
     Array.isArray(value.categoryLayouts)
   );
 }
@@ -824,6 +856,23 @@ function normalizedRhythm(value: unknown): DesignRhythm {
 }
 
 /**
+ * The offer percentage is the one number the cart also reads. An out-of-range
+ * or malformed value falls back to the default rather than inventing a sale.
+ */
+function normalizedOfferPercent(value: unknown): number {
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= shopOfferMinPercent &&
+    value <= shopOfferMaxPercent
+    ? value
+    : shopOfferDefaultPercent;
+}
+
+function offerText(value: unknown, limit: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, limit) : '';
+}
+
+/**
  * Turn whatever is stored in the JSON column into a complete design. Older
  * shops with no settings get the legacy storefront (callers check for null
  * first); malformed keys inside a saved row fall back one by one.
@@ -870,9 +919,49 @@ export function normalizeDesign(
     showCategoryImages: raw.showCategoryImages !== false,
     showCategoryAction: raw.showCategoryAction !== false,
     splitCategoryTitle: raw.splitCategoryTitle !== false,
+    offerEnabled: raw.offerEnabled === true,
+    offerPercent: normalizedOfferPercent(raw.offerPercent),
+    offerTitle: offerText(raw.offerTitle, shopOfferTitleLimit),
+    offerNote: offerText(raw.offerNote, shopOfferNoteLimit),
     showProductImages: raw.showProductImages !== false,
     showProductDescriptions: raw.showProductDescriptions !== false,
   };
+}
+
+/**
+ * The live shop offer, or null when the owner has not enabled one. Callers
+ * paint the banner and the cart note from this one shape, so the percent a
+ * shopper reads is always the percent the cart charges.
+ */
+export function shopOffer(
+  design: StoreDesign | null | undefined,
+): ShopOffer | null {
+  if (!design?.offerEnabled) return null;
+  return {
+    percent: normalizedOfferPercent(design.offerPercent),
+    title: design.offerTitle,
+    note: design.offerNote,
+  };
+}
+
+/** The banner headline: the owner's line, or a clear default for the shop type. */
+export function offerHeadline(offer: ShopOffer, restaurant: boolean): string {
+  if (offer.title) return offer.title;
+  return restaurant
+    ? `${offer.percent}% off your order`
+    : `${offer.percent}% off everything`;
+}
+
+/**
+ * The small line under the headline. A shop with a cart says the discount is
+ * applied there; a shop without one asks the shopper to mention it, because
+ * nothing can be deducted automatically.
+ */
+export function offerNote(offer: ShopOffer, cartEnabled: boolean): string {
+  if (offer.note) return offer.note;
+  return cartEnabled
+    ? 'The discount is applied automatically in your cart.'
+    : 'Mention this offer when you place your order.';
 }
 
 export function designPreset(id: DesignTemplate): DesignPreset {
@@ -912,6 +1001,11 @@ export function designWithPreset(
       current?.showCategoryAction ?? defaultDesign.showCategoryAction,
     splitCategoryTitle:
       current?.splitCategoryTitle ?? defaultDesign.splitCategoryTitle,
+    // An offer is a campaign, not a look: trying a template never turns it off.
+    offerEnabled: current?.offerEnabled ?? defaultDesign.offerEnabled,
+    offerPercent: current?.offerPercent ?? defaultDesign.offerPercent,
+    offerTitle: current?.offerTitle ?? defaultDesign.offerTitle,
+    offerNote: current?.offerNote ?? defaultDesign.offerNote,
     showProductImages: current?.showProductImages ?? true,
     showProductDescriptions: current?.showProductDescriptions ?? true,
   };

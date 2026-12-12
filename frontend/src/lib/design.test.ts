@@ -17,11 +17,18 @@ import {
   designWithPreset,
   hasSavedDesign,
   normalizeDesign,
+  offerHeadline,
+  offerNote,
   postLayoutInfo,
   postLayouts,
   resolveCategoryLayout,
   rhythmInfo,
   rhythmSummary,
+  shopOffer,
+  shopOfferDefaultPercent,
+  shopOfferMaxPercent,
+  shopOfferNoteLimit,
+  shopOfferTitleLimit,
 } from './design.ts';
 
 const categoryA = '0b8f4bd8-8dd6-4df1-9a52-6c7c64f5f2a4';
@@ -333,6 +340,85 @@ test('category directory settings have safe defaults and known styles', () => {
     'chips',
   );
   assert.equal(hasSavedDesign({ categoryIndexStyle: 'poster' }), true);
+});
+
+test('the shop offer is off by default and normalizes safely', () => {
+  const empty = normalizeDesign(null);
+  assert.equal(empty.offerEnabled, false);
+  assert.equal(empty.offerPercent, shopOfferDefaultPercent);
+  assert.equal(empty.offerTitle, '');
+  assert.equal(empty.offerNote, '');
+  assert.equal(shopOffer(empty), null);
+
+  const enabled = normalizeDesign({
+    offerEnabled: true,
+    offerPercent: 10,
+    offerTitle: '  This week only  ',
+    offerNote: '  Minus ten percent.  ',
+  });
+  assert.deepEqual(shopOffer(enabled), {
+    percent: 10,
+    title: 'This week only',
+    note: 'Minus ten percent.',
+  });
+
+  // A missing, fractional, or out-of-range percentage falls back to the
+  // default instead of inventing a discount the owner never chose.
+  for (const percent of [undefined, 0, 91, 10.5, Number.NaN]) {
+    assert.equal(
+      normalizeDesign({ offerEnabled: true, offerPercent: percent })
+        .offerPercent,
+      shopOfferDefaultPercent,
+      String(percent),
+    );
+  }
+  assert.equal(
+    normalizeDesign({ offerEnabled: true, offerPercent: shopOfferMaxPercent })
+      .offerPercent,
+    shopOfferMaxPercent,
+  );
+  assert.equal(
+    normalizeDesign({
+      offerEnabled: true,
+      offerTitle: 'x'.repeat(shopOfferTitleLimit + 20),
+      offerNote: 'y'.repeat(shopOfferNoteLimit + 20),
+    }).offerTitle.length,
+    shopOfferTitleLimit,
+  );
+  // An offer-only row is still a saved design: it must not be treated as a
+  // legacy shop that cannot paint the banner.
+  assert.equal(hasSavedDesign({ offerEnabled: true }), true);
+});
+
+test('offer copy names the discount and how a shopper gets it', () => {
+  const offer = { percent: 15, title: '', note: '' };
+  assert.equal(offerHeadline(offer, false), '15% off everything');
+  assert.equal(offerHeadline(offer, true), '15% off your order');
+  assert.equal(
+    offerHeadline({ ...offer, title: 'Spring treat' }, false),
+    'Spring treat',
+  );
+  assert.equal(
+    offerNote(offer, true),
+    'The discount is applied automatically in your cart.',
+  );
+  assert.equal(
+    offerNote(offer, false),
+    'Mention this offer when you place your order.',
+  );
+  assert.equal(
+    offerNote({ ...offer, note: 'Ask us at the counter.' }, true),
+    'Ask us at the counter.',
+  );
+  const current = normalizeDesign({
+    offerEnabled: true,
+    offerPercent: 20,
+    offerTitle: 'Weekend',
+    offerNote: 'Two days only.',
+  });
+  assert.deepEqual(designWithPreset('bloom', current).offerTitle, 'Weekend');
+  assert.equal(designWithPreset('bloom', current).offerPercent, 20);
+  assert.equal(designWithPreset('bloom', current).offerEnabled, true);
 });
 
 test('pulse pairs the drifting 4:3 wall with a quiet cover', () => {

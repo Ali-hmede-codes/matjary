@@ -25,6 +25,10 @@ export interface ShopCart {
   currency: string;
   items: CartItem[];
   subtotalCents: string;
+  // Whole-percent shop offer applied to every line; 0 when the shop has none.
+  offerPercent?: number;
+  // Money that offer saved, in cents. The subtotal above is already reduced.
+  discountCents?: string;
   itemCount: number;
 }
 
@@ -40,6 +44,9 @@ export interface CartCheckout {
   message: string;
   totalCents: string;
   currency: string;
+  // The shop offer that shaped this total, when there was one.
+  offerPercent?: number;
+  discountCents?: string;
   // Exact LBP total when the shop displays pounds; null keeps the order in USD.
   lbpTotal?: string | null;
   branchId?: string | null;

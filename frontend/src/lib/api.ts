@@ -40,6 +40,9 @@ export interface Store {
   designSettings?: DesignSettingsInput | null;
   // Owner opt-in: prices also appear in LBP at the platform rate.
   showPricesInLbp?: boolean;
+  // This shop's plan and settings allow cart orders. A shop without a cart
+  // shows the same offer banner but asks shoppers to mention it instead.
+  enableCart?: boolean;
   // Section switches; a turned-off section is hidden on the shop page.
   enablePostsSection?: boolean;
   enableProductsSection?: boolean;

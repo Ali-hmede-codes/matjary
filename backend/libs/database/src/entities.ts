@@ -171,6 +171,13 @@ export interface DesignSettings {
   splitCategoryTitle?: boolean;
   showProductImages?: boolean;
   showProductDescriptions?: boolean;
+  // Shop-wide promotion. The banner is public storefront content; when the
+  // shop has a cart the same percentage is applied to cart totals and the
+  // owner's WhatsApp order message. Stored product prices never change.
+  offerEnabled?: boolean;
+  offerPercent?: number;
+  offerTitle?: string;
+  offerNote?: string;
 
   // Legacy fields kept for rows saved by older builds; new writes use the
   // studio keys above.

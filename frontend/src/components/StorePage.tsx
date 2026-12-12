@@ -71,6 +71,7 @@ import { CatalogItems, CatalogLoading, ShopImage } from './catalog';
 import { ProductOptionsProvider } from './options/ProductOptionsProvider';
 import { CategoryShowcase } from './CategoryShowcase';
 import { CoverEdge } from './CoverEdge';
+import { OfferBanner } from './OfferBanner';
 import { StorePostWall } from './StorePostWall';
 import { ShopBranches } from './ShopBranches';
 import { SocialIcon } from './SocialIcon';
@@ -952,6 +953,11 @@ export function StorePage({ slug }: { slug: string | null }) {
                   </div>
                 </div>
               </section>
+              <OfferBanner
+                design={presentation.design}
+                restaurant={presentation.restaurant}
+                cartEnabled={store.enableCart !== false}
+              />
               {storeQuery.isError && (
                 <StatusBanner
                   action="Retry shop details"

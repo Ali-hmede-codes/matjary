@@ -28,6 +28,7 @@ function cartFixture(
     cart?: Partial<Cart> | null;
     items?: CartItem[];
     products?: Product[];
+    designSettings?: Store['designSettings'];
   } = {},
 ) {
   const store = Object.assign(new Store(), {
@@ -39,6 +40,7 @@ function cartFixture(
     enableWhatsAppCheckout: true,
     showPricesInLbp: false,
     socialMediaLinks: { whatsapp: '9611234567' },
+    designSettings: options.designSettings ?? null,
   });
   const products = options.products ?? [];
   const items = [...(options.items ?? [])];
@@ -344,6 +346,55 @@ test('multiple-choice add-ons are priced into the cart line', async () => {
       multiple: true,
     },
   ]);
+});
+
+test('a shop-wide offer discounts every line and the WhatsApp order', async () => {
+  const { service } = cartFixture({
+    cart: activeCart(),
+    // 5.05 each at 10% off rounds to 4.55; two lines total 9.10 and save 1.00.
+    items: [
+      line({ id: 'line-1', unitPriceCents: '505', quantity: 1 }),
+      line({ id: 'line-2', unitPriceCents: '505', quantity: 1 }),
+    ],
+    products: [product({ stockQuantity: 5 })],
+    designSettings: { offerEnabled: true, offerPercent: 10 },
+  });
+  const cart = await service.getCart('shop', undefined, 'visitor-offer');
+  assert.equal(cart.offerPercent, 10);
+  assert.equal(cart.items[0]?.unitPriceCents, '455');
+  assert.equal(cart.items[0]?.lineTotalCents, '455');
+  assert.equal(cart.subtotalCents, '910');
+  assert.equal(cart.discountCents, '100');
+
+  const result = await service.checkout(
+    'shop',
+    {
+      customerName: 'Sara',
+      customerPhone: '9611234567',
+      customerNotes: '',
+    } as never,
+    undefined,
+    'visitor-offer',
+  );
+  assert.equal(result.totalCents, '910');
+  assert.equal(result.offerPercent, 10);
+  assert.equal(result.discountCents, '100');
+  assert.match(result.message, /\*Shop offer \(10%\):\* -\$1\.00/u);
+  assert.match(result.message, /\*Total:\* \$9\.10/u);
+  assert.match(result.message, /• Item x1 = \$4\.55/u);
+});
+
+test('a disabled or malformed offer leaves cart prices untouched', async () => {
+  const { service } = cartFixture({
+    cart: activeCart(),
+    items: [line({ unitPriceCents: '505', quantity: 1 })],
+    designSettings: { offerEnabled: false, offerPercent: 10 },
+  });
+  const cart = await service.getCart('shop', undefined, 'visitor-no-offer');
+  assert.equal(cart.offerPercent, 0);
+  assert.equal(cart.items[0]?.unitPriceCents, '505');
+  assert.equal(cart.subtotalCents, '505');
+  assert.equal(cart.discountCents, '0');
 });
 
 test('a pound cart prints whole pounds without a pinned .00 tail', async () => {

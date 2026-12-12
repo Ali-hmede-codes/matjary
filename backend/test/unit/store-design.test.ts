@@ -46,6 +46,10 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
       splitCategoryTitle: true,
       showProductImages: true,
       showProductDescriptions: false,
+      offerEnabled: true,
+      offerPercent: 10,
+      offerTitle: '10% off everything',
+      offerNote: 'Applied automatically in your cart.',
       categoryLayouts: [{ categoryId: categoryA, layout: 'menu' }],
     }).length,
     0,
@@ -78,6 +82,13 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
     { showCategoryImages: 'yes' },
     { showCategoryAction: 1 },
     { splitCategoryTitle: 'no' },
+    { offerEnabled: 'yes' },
+    { offerPercent: 0 },
+    { offerPercent: 91 },
+    { offerPercent: 10.5 },
+    { offerPercent: '10' },
+    { offerTitle: 'x'.repeat(49) },
+    { offerNote: 'x'.repeat(121) },
     { unexpectedKnob: true },
   ])
     assert.ok(designErrors(value).length > 0, JSON.stringify(value));
@@ -137,6 +148,10 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
       showCategoryImages: true,
       showCategoryAction: false,
       splitCategoryTitle: true,
+      offerEnabled: true,
+      offerPercent: 15,
+      offerTitle: '  Weekend treat  ',
+      offerNote: '  Ten percent off, this week only.  ',
       categoryLayouts: [
         { categoryId: categoryA, layout: 'menu' },
         { categoryId: categoryA, layout: 'cards' },
@@ -161,12 +176,30 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
     showCategoryImages: true,
     showCategoryAction: false,
     splitCategoryTitle: true,
+    offerEnabled: true,
+    offerPercent: 15,
+    offerTitle: 'Weekend treat',
+    offerNote: 'Ten percent off, this week only.',
     categoryLayouts: [
       { categoryId: categoryA, layout: 'menu' },
       { categoryId: categoryB, layout: 'gallery' },
     ],
     showProductImages: true,
   });
+  // An out-of-range percentage and overlong copy are dropped, never clamped
+  // silently into a campaign the owner did not choose.
+  assert.deepEqual(
+    storedDesignSettings(
+      {
+        offerEnabled: true,
+        offerPercent: 120,
+        offerTitle: 'x'.repeat(49),
+        offerNote: '  ',
+      },
+      [],
+    ),
+    { offerEnabled: true },
+  );
   assert.equal(storedDesignSettings(null, []), null);
   assert.equal(storedDesignSettings(undefined, null), null);
   // An empty object is a valid reset, not a null save.

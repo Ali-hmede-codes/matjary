@@ -1,4 +1,10 @@
-import type { DesignSettings } from '@app/database';
+import {
+  SHOP_OFFER_MAX_PERCENT,
+  SHOP_OFFER_MIN_PERCENT,
+  SHOP_OFFER_NOTE_MAX_LENGTH,
+  SHOP_OFFER_TITLE_MAX_LENGTH,
+  type DesignSettings,
+} from '@app/database';
 
 /**
  * Upper bound for per-section layout overrides. The studio only shows the
@@ -28,6 +34,14 @@ const BOOLEAN_KEYS = [
   'showCategoryImages',
   'showCategoryAction',
   'splitCategoryTitle',
+  'offerEnabled',
+] as const;
+
+// The offer's copy carries more than the 40-character studio keys. Each text
+// is trimmed and bounded before it reaches the JSON column.
+const OFFER_TEXT_KEYS = [
+  ['offerTitle', SHOP_OFFER_TITLE_MAX_LENGTH],
+  ['offerNote', SHOP_OFFER_NOTE_MAX_LENGTH],
 ] as const;
 
 /**
@@ -50,6 +64,24 @@ export function storedDesignSettings(
   for (const key of BOOLEAN_KEYS) {
     const value = settings[key];
     if (typeof value === 'boolean') result[key] = value;
+  }
+  // The offer percentage is a number, and the headline/note carry more copy
+  // than the 40-character code keys above. Keep them inside the same "small,
+  // deterministic JSON" rule before the row is written.
+  const offerPercent = settings.offerPercent;
+  if (
+    typeof offerPercent === 'number' &&
+    Number.isInteger(offerPercent) &&
+    offerPercent >= SHOP_OFFER_MIN_PERCENT &&
+    offerPercent <= SHOP_OFFER_MAX_PERCENT
+  ) {
+    result.offerPercent = offerPercent;
+  }
+  for (const [key, limit] of OFFER_TEXT_KEYS) {
+    const value = settings[key];
+    if (typeof value !== 'string') continue;
+    const trimmed = value.trim();
+    if (trimmed && trimmed.length <= limit) result[key] = trimmed;
   }
   if (
     Array.isArray(settings.categoryLayouts) &&

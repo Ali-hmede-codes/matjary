@@ -14,6 +14,7 @@ import {
 import { ArrowUpRight, Images, ShoppingBag, Utensils, X } from 'lucide-react';
 import { CategoryShowcase } from '../../components/CategoryShowcase';
 import { CoverEdge } from '../../components/CoverEdge';
+import { OfferBanner } from '../../components/OfferBanner';
 import { StoreAvatar } from '../../components/StoreAvatar';
 import { StorePostWall } from '../../components/StorePostWall';
 import { CatalogItems, ShopImage } from '../../components/catalog';
@@ -164,6 +165,12 @@ export function DesignPreviewStage({
             </div>
           </div>
         </section>
+
+        <OfferBanner
+          design={design}
+          restaurant={presentation.restaurant}
+          cartEnabled={store.enableCart !== false}
+        />
 
         <div className="shop-content">
           {tabs.length === 0 ? (

@@ -151,7 +151,14 @@ export function useShopCart(store: Store | undefined) {
       const url = checkoutUrl(result.whatsappUrl);
       // Keep the message even if a shop has configured an invalid phone number.
       setCheckout({ ...result, whatsappUrl: url ?? '' });
-      return { ...current, items: [], itemCount: 0, subtotalCents: '0' };
+      return {
+        ...current,
+        items: [],
+        itemCount: 0,
+        subtotalCents: '0',
+        offerPercent: 0,
+        discountCents: '0',
+      };
     }, 'checkout');
   }
 

@@ -710,6 +710,96 @@
   line-height: 1.35;
 }
 
+/* ---------- Shop-wide offer ---------- */
+.design-offer {
+  display: grid;
+  gap: 12px;
+}
+.design-offer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 16px;
+}
+.design-offer-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--panel-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.design-offer-field > span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.design-offer-field small {
+  color: var(--panel-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.design-offer-wide {
+  grid-column: 1 / -1;
+}
+.panel-app .design-offer-field input[type='text'] {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.design-offer-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.panel-app .design-offer-input input {
+  width: 72px;
+  min-height: 36px;
+  padding: 7px 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.design-offer-input > span {
+  color: var(--panel-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.design-offer-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  gap: 6px;
+  padding-top: 18px;
+}
+.panel-app .design-offer-preset {
+  min-height: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--panel-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.panel-app .design-offer-preset.is-selected {
+  border-color: var(--panel-green);
+  background: #eef4ee;
+}
+.design-offer-preview {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.design-offer-preview .panel-eyebrow {
+  margin: 0;
+}
+.design-offer-preview .shop-offer {
+  margin: 0;
+}
+
 /* ---------- Custom: one layout per real section ---------- */
 .design-custom {
   display: grid;
@@ -1053,6 +1143,12 @@
   }
   .design-custom-wire {
     display: none;
+  }
+  .design-offer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .design-offer-presets {
+    padding-top: 0;
   }
   .design-advanced-body {
     padding: 4px 14px 14px;

@@ -23,6 +23,8 @@ import {
   readProductOptions,
   resolveOptionUnitPriceCents,
   selectedOptionsKey,
+  applyShopOfferCents,
+  shopOfferPercent,
   WebsiteSettings,
 } from '@app/database';
 import { AddToCartDto } from './dto/add-to-cart.dto';
@@ -196,6 +198,7 @@ export class CartsService {
 
       // Get store's WhatsApp number from social media links
       const storeWhatsApp = store.socialMediaLinks?.whatsapp ?? null;
+      const offerPercent = shopOfferPercent(store.designSettings);
       const cart = await this.findCart(store.id, userId, visitorId);
       // Browsing a cart-enabled shop used to persist an empty cart and
       // refresh its expiry for every visitor. Answer the compatible empty
@@ -218,6 +221,7 @@ export class CartsService {
         store.name,
         storeWhatsApp,
         items,
+        offerPercent,
       );
     } catch (error) {
       if (error instanceof NotFoundException) {
@@ -603,10 +607,19 @@ export class CartsService {
         );
       }
 
-      // Calculate totals
-      const subtotal = items.reduce((sum, item) => {
-        return sum + BigInt(item.unitPriceCents) * BigInt(item.quantity);
-      }, BigInt(0));
+      // Calculate totals. The shop-wide offer is applied to each line before
+      // the lines are added up, exactly as the cart response does, so the
+      // shopper's cart and the owner's WhatsApp message always agree.
+      const offerPercent = shopOfferPercent(store.designSettings);
+      let baseSubtotal = BigInt(0);
+      let subtotal = BigInt(0);
+      for (const item of items) {
+        baseSubtotal += BigInt(item.unitPriceCents) * BigInt(item.quantity);
+        subtotal +=
+          BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
+          BigInt(item.quantity);
+      }
+      const discountCents = (baseSubtotal - subtotal).toString();
 
       const totalCents = subtotal.toString();
       const currency = cart.currency;
@@ -630,6 +643,8 @@ export class CartsService {
         dto.customerName ?? '',
         dto.customerPhone ?? '',
         branch,
+        offerPercent,
+        discountCents,
       );
 
       // Generate WhatsApp URL
@@ -646,6 +661,8 @@ export class CartsService {
         message,
         totalCents,
         currency,
+        offerPercent,
+        discountCents,
         lbpTotal,
         branchId: branch?.id ?? null,
         branchName: branch?.name ?? null,
@@ -704,6 +721,8 @@ export class CartsService {
     customerName: string,
     customerPhone: string,
     branch: StoreBranch | null,
+    offerPercent: number,
+    discountCents: string,
   ): string {
     const lines: string[] = [];
     lines.push(`*New Order from ${storeName}*`);
@@ -728,7 +747,9 @@ export class CartsService {
 
     lines.push('*Items:*');
     for (const item of items) {
-      const lineTotal = BigInt(item.unitPriceCents) * BigInt(item.quantity);
+      const lineTotal =
+        BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
+        BigInt(item.quantity);
       const formattedLineTotal = formatCurrency(lineTotal.toString(), currency);
       const formattedLineLbp =
         lbpRate > 0
@@ -744,7 +765,10 @@ export class CartsService {
         for (const option of item.selectedOptions) {
           const price =
             option.priceCents && option.priceCents !== '0'
-              ? ` (${option.multiple ? '+' : ''}${formatCurrency(option.priceCents, currency)})`
+              ? ` (${option.multiple ? '+' : ''}${formatCurrency(
+                  applyShopOfferCents(option.priceCents, offerPercent),
+                  currency,
+                )})`
               : '';
           const values = grouped.get(option.name) ?? [];
           values.push(`${option.value}${price}`);
@@ -760,6 +784,11 @@ export class CartsService {
       }
     }
     lines.push('');
+    if (offerPercent > 0 && discountCents !== '0') {
+      lines.push(
+        `*Shop offer (${offerPercent}%):* -${formatCurrency(discountCents, currency)}`,
+      );
+    }
     lines.push(`*Total:* ${total}${lbpTotal ? ` (${lbpTotal})` : ''}`);
     lines.push('');
 

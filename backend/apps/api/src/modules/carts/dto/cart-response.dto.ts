@@ -3,6 +3,8 @@ import {
   CartItem,
   CartStatus,
   Store,
+  applyShopOfferCents,
+  shopOfferPercent,
   type SelectedProductOption,
 } from '@app/database';
 
@@ -33,7 +35,12 @@ export class CartResponseDto {
   status!: CartStatus;
   customerNotes!: string | null;
   items!: CartItemResponseDto[];
+  // The total the shopper pays: every line after the shop-wide offer.
   subtotalCents!: string;
+  // The offer in force when this cart was read, and the money it saved. Both
+  // stay explicit so the cart can show the saving instead of a mystery total.
+  offerPercent!: number;
+  discountCents!: string;
   itemCount!: number;
   expiresAt!: Date | null;
   createdAt!: Date | null;
@@ -45,6 +52,9 @@ export class CheckoutResponseDto {
   message!: string;
   totalCents!: string;
   currency!: string;
+  // The offer that shaped this total, so the confirmation can name it.
+  offerPercent!: number;
+  discountCents!: string;
   // Exact LBP total when the shop displays pounds; null keeps the message in USD.
   lbpTotal!: string | null;
   branchId!: string | null;
@@ -54,8 +64,14 @@ export class CheckoutResponseDto {
 export function toCartItemResponseDto(
   item: CartItem,
   cartCurrency: string,
+  offerPercent = 0,
 ): CartItemResponseDto {
-  const unitPrice = BigInt(item.unitPriceCents);
+  // The stored unit price is the price at the time the line was added; a
+  // shop-wide offer is applied on every read so enabling or ending it moves
+  // the whole cart consistently without rewriting snapshots.
+  const unitPrice = BigInt(
+    applyShopOfferCents(item.unitPriceCents, offerPercent),
+  );
   const lineTotal = unitPrice * BigInt(item.quantity);
   return {
     id: item.id,
@@ -63,7 +79,7 @@ export function toCartItemResponseDto(
     productName: item.productName,
     productSlug: item.productSlug,
     quantity: item.quantity,
-    unitPriceCents: item.unitPriceCents,
+    unitPriceCents: unitPrice.toString(),
     // A cart is totalled in one currency, so every line reports it.
     currency: cartCurrency,
     notes: item.notes,
@@ -71,7 +87,9 @@ export function toCartItemResponseDto(
       ? item.selectedOptions.map((option) => ({
           name: option.name,
           value: option.value,
-          priceCents: option.priceCents ?? null,
+          priceCents: option.priceCents
+            ? applyShopOfferCents(option.priceCents, offerPercent)
+            : null,
           ...(option.multiple ? { multiple: true } : {}),
         }))
       : null,
@@ -104,6 +122,8 @@ export function emptyCartResponseDto(
     customerNotes: null,
     items: [],
     subtotalCents: '0',
+    offerPercent: shopOfferPercent(store.designSettings),
+    discountCents: '0',
     itemCount: 0,
     expiresAt: null,
     createdAt: null,
@@ -117,10 +137,20 @@ export function toCartResponseDto(
   storeName: string,
   storeWhatsApp: string | null,
   items: CartItem[],
+  offerPercent = 0,
 ): CartResponseDto {
-  const subtotal = items.reduce((sum, item) => {
-    return sum + BigInt(item.unitPriceCents) * BigInt(item.quantity);
-  }, BigInt(0));
+  // Discount each line first, then add the discounted lines up. The cart's
+  // showed lines always match the total exactly: no line-by-line rounding can
+  // drift from the amount in the owner's WhatsApp message.
+  let baseSubtotal = BigInt(0);
+  let subtotal = BigInt(0);
+  for (const item of items) {
+    baseSubtotal += BigInt(item.unitPriceCents) * BigInt(item.quantity);
+    subtotal +=
+      BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
+      BigInt(item.quantity);
+  }
+  const discount = baseSubtotal - subtotal;
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -133,8 +163,12 @@ export function toCartResponseDto(
     currency: cart.currency,
     status: cart.status,
     customerNotes: cart.customerNotes,
-    items: items.map((item) => toCartItemResponseDto(item, cart.currency)),
+    items: items.map((item) =>
+      toCartItemResponseDto(item, cart.currency, offerPercent),
+    ),
     subtotalCents: subtotal.toString(),
+    offerPercent: offerPercent > 0 ? offerPercent : 0,
+    discountCents: discount.toString(),
     itemCount,
     expiresAt: cart.expiresAt,
     createdAt: cart.createdAt,

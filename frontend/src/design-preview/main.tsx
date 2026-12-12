@@ -28,6 +28,8 @@ const design = normalizeDesign({
   thirdLayout: params.get('third'),
   rhythm: params.get('rhythm'),
   categoryIndexStyle: params.get('categories'),
+  offerEnabled: params.get('offer') === '1',
+  offerPercent: Number(params.get('percent') ?? '') || undefined,
   showCategoryImages: params.get('images') !== '0',
   showCategoryAction: params.get('action') !== '0',
   splitCategoryTitle: params.get('split') !== '0',

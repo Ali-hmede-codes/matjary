@@ -16,6 +16,7 @@ export * from './content-input';
 export * from './content-slug';
 export * from './product-options';
 export * from './product-sale';
+export * from './store-offer';
 export * from './media-target';
 export * from './owner-write';
 export * from './store-team';

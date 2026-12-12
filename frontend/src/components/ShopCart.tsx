@@ -74,6 +74,20 @@ export function ShopCart({
   const orderWhatsApp = branches.length
     ? selectedBranchWhatsApp || cart?.storeWhatsApp
     : cart?.storeWhatsApp;
+  // The API already discounted every line; these two fields exist so the cart
+  // can name the saving instead of showing a total that silently disagrees
+  // with the prices on the shop page.
+  const offerPercent = cart?.offerPercent ?? 0;
+  const discountCents = cart?.discountCents ?? '0';
+  const offerDiscount =
+    /^\d+$/u.test(discountCents) && discountCents !== '0'
+      ? discountCents
+      : null;
+  const hasOffer = offerPercent > 0 && offerDiscount !== null;
+  const baseSubtotalCents =
+    cart && offerDiscount && /^\d+$/u.test(cart.subtotalCents)
+      ? (BigInt(cart.subtotalCents) + BigInt(offerDiscount)).toString()
+      : null;
 
   useEffect(() => {
     if (!branches.length) {
@@ -165,6 +179,17 @@ export function ShopCart({
                 Send it to the shop on WhatsApp to confirm availability,
                 delivery, and payment. Nothing has been sent yet.
               </p>
+              {checkout.offerPercent &&
+                checkout.discountCents &&
+                checkout.discountCents !== '0' && (
+                  <p className="shop-cart-offer-applied">
+                    Shop offer · {checkout.offerPercent}% off saved{' '}
+                    {formatProductPrice(
+                      checkout.discountCents,
+                      checkout.currency,
+                    )}
+                  </p>
+                )}
               <strong>
                 {formatProductPrice(checkout.totalCents, checkout.currency)}
               </strong>
@@ -523,9 +548,22 @@ export function ShopCart({
         </div>
         {!checkout && cart && cart.items.length > 0 && (
           <footer className="shop-cart-footer">
+            {hasOffer && (
+              <div className="shop-cart-offer-row">
+                <span>Shop offer · {offerPercent}% off</span>
+                <strong>
+                  −{formatProductPrice(offerDiscount, cart.currency)}
+                </strong>
+              </div>
+            )}
             <div className="shop-cart-total" aria-live="polite">
-              <span>Subtotal</span>
+              <span>{hasOffer ? 'Total' : 'Subtotal'}</span>
               <strong className="price-stack shop-cart-total-price">
+                {baseSubtotalCents && (
+                  <small className="shop-cart-was">
+                    {formatProductPrice(baseSubtotalCents, cart.currency)}
+                  </small>
+                )}
                 {formatProductPrice(cart.subtotalCents, cart.currency)}
                 {lbpPriceLabel(cart.subtotalCents, cart.currency, lbpRate) && (
                   <small className="price-lbp">

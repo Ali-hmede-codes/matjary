@@ -5,12 +5,14 @@ import {
   useEffect,
   useMemo,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
+  BadgePercent,
   ChevronDown,
   Eye,
   Image as ImageIcon,
@@ -39,6 +41,8 @@ import {
   hasSavedDesign,
   heroChoices,
   normalizeDesign,
+  offerHeadline,
+  offerNote,
   paletteChoices,
   postLayoutInfo,
   postLayouts,
@@ -46,6 +50,10 @@ import {
   rhythmInfo,
   rhythmSummary,
   shapeChoices,
+  shopOfferMaxPercent,
+  shopOfferMinPercent,
+  shopOfferNoteLimit,
+  shopOfferTitleLimit,
   typographyChoices,
   type CatalogLayout,
   type CategoryIndexStyle,
@@ -59,6 +67,7 @@ import { getJson, mutate, panelError } from '../shared/panel-api';
 import { Notice, PageTitle, useUnsaved } from '../shared/PanelUI';
 import { SettingsJump, SettingsSection } from '../shared/SettingsSections';
 import { CoverEdge } from '../../components/CoverEdge';
+import { OfferBanner } from '../../components/OfferBanner';
 import { catalogGrid } from '../../components/catalog';
 import { useOwner, type OwnerStore } from './OwnerPanel';
 
@@ -414,6 +423,9 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [offerPercentText, setOfferPercentText] = useState(() =>
+    String(design.offerPercent),
+  );
   const custom = design.rhythm === 'custom';
   // Only a custom design needs the section list. Opening the studio (or using
   // a repeating rhythm) never spends a request on it; once loaded, the shared
@@ -460,7 +472,24 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // The percent field accepts a half-typed value; the saved design only follows
+  // a whole percentage inside the offer's range. Undo or a preset re-syncs it.
+  useEffect(() => {
+    setOfferPercentText(String(design.offerPercent));
+  }, [design.offerPercent]);
+
   const preview = storePresentation({ ...store, designSettings: design });
+  const cartEnabled = store.enableCart !== false;
+  const offerPlaceholder = {
+    percent: design.offerPercent,
+    title: '',
+    note: '',
+  };
+  const headlinePlaceholder = offerHeadline(
+    offerPlaceholder,
+    preview.restaurant,
+  );
+  const notePlaceholder = offerNote(offerPlaceholder, cartEnabled);
   const typography = typographyChoices();
   const palettes = paletteChoices();
   const shapes = shapeChoices();
@@ -623,7 +652,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       <PageTitle
         eyebrow="SHOP DESIGN"
         title="Choose your layouts."
-        description="Fine-tune the posts, sections, colors and type of your shop."
+        description="Fine-tune the posts, sections, offer, colors and type of your shop."
         action={
           <div className="design-head-actions">
             <button
@@ -659,6 +688,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             items={[
               { id: 'design-posts', label: 'Post layout', icon: LayoutGrid },
               { id: 'design-sections', label: 'Sections', icon: Layers },
+              { id: 'design-offer', label: 'Offer', icon: BadgePercent },
               {
                 id: 'design-categories',
                 label: 'Category cards',
@@ -929,8 +959,133 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           </StudioSection>
 
           <StudioSection
-            id="design-categories"
+            id="design-offer"
             step="03"
+            icon={BadgePercent}
+            title="Shop offer"
+            hint="A shop-wide percentage off, shown at the top of every shop page."
+          >
+            <div className="design-offer">
+              <label className="panel-toggle">
+                <input
+                  type="checkbox"
+                  checked={design.offerEnabled}
+                  onChange={(event) =>
+                    update({ offerEnabled: event.target.checked })
+                  }
+                />
+                Run a shop-wide offer
+              </label>
+              {design.offerEnabled && (
+                <>
+                  <div className="design-offer-grid">
+                    <label className="design-offer-field design-offer-percent">
+                      <span>Discount</span>
+                      <span className="design-offer-input">
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={shopOfferMinPercent}
+                          max={shopOfferMaxPercent}
+                          step={1}
+                          value={offerPercentText}
+                          aria-label="Offer percentage"
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            setOfferPercentText(value);
+                            const percent = Number(value);
+                            if (
+                              Number.isInteger(percent) &&
+                              percent >= shopOfferMinPercent &&
+                              percent <= shopOfferMaxPercent
+                            )
+                              update({ offerPercent: percent });
+                          }}
+                          onBlur={() =>
+                            setOfferPercentText(String(design.offerPercent))
+                          }
+                        />
+                        <span aria-hidden="true">%</span>
+                      </span>
+                    </label>
+                    <div
+                      className="design-offer-presets"
+                      role="group"
+                      aria-label="Offer presets"
+                    >
+                      {[10, 15, 20, 25, 30].map((percent) => (
+                        <button
+                          key={percent}
+                          type="button"
+                          className={`design-offer-preset ${
+                            design.offerPercent === percent ? 'is-selected' : ''
+                          }`}
+                          aria-pressed={design.offerPercent === percent}
+                          onClick={() => {
+                            update({ offerPercent: percent });
+                            setOfferPercentText(String(percent));
+                          }}
+                        >
+                          {percent}%
+                        </button>
+                      ))}
+                    </div>
+                    <label className="design-offer-field design-offer-wide">
+                      <span>
+                        Headline <small>optional</small>
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={shopOfferTitleLimit}
+                        value={design.offerTitle}
+                        placeholder={headlinePlaceholder}
+                        onChange={(event) =>
+                          update({ offerTitle: event.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="design-offer-field design-offer-wide">
+                      <span>
+                        Small note <small>optional</small>
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={shopOfferNoteLimit}
+                        value={design.offerNote}
+                        placeholder={notePlaceholder}
+                        onChange={(event) =>
+                          update({ offerNote: event.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div
+                    className="design-offer-preview"
+                    style={preview.theme as CSSProperties}
+                  >
+                    <p className="panel-eyebrow">OFFER PREVIEW</p>
+                    <OfferBanner
+                      design={design}
+                      restaurant={preview.restaurant}
+                      cartEnabled={cartEnabled}
+                    />
+                  </div>
+                  <p className="design-fineprint panel-muted">
+                    <BadgePercent size={13} aria-hidden="true" />
+                    <span>
+                      {cartEnabled
+                        ? 'The banner appears on every shop page, and the percentage is deducted from each cart line and the WhatsApp order total.'
+                        : 'Your cart is turned off, so the banner asks shoppers to mention the offer when they order. Turn the cart on to deduct it automatically.'}
+                    </span>
+                  </p>
+                </>
+              )}
+            </div>
+          </StudioSection>
+
+          <StudioSection
+            id="design-categories"
+            step="04"
             icon={ImageIcon}
             title="Category cards"
             hint="Give every section a picture and choose how the directory looks."
@@ -993,7 +1148,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
 
           <StudioSection
             id="design-style"
-            step="04"
+            step="05"
             icon={Type}
             title="Colors & type"
             hint="Keep it simple: one palette, one type."
