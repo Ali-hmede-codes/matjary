@@ -1,0 +1,373 @@
+/* Styles for the poster grid; imported by layouts/poster.tsx. */
+/* Poster card: one tall 2:3 photo fills the card, and the copy rides the bottom
+   edge over a dark scrim — the sale pill in the corner, the gallery dots, the
+   name and price, an optional description and the owner's tags, then the buy
+   action as a full-width pale bar. It is the "printed poster" of a section:
+   fewer, larger cards that sell one item at a time. */
+.shop-catalog-items.layout-poster {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 20px;
+}
+/* The loading box keeps the poster's tall shape instead of the default card, so
+   a slow section does not shrink and then grow again around the products. */
+.shop-catalog-items.layout-poster > .shop-skeleton.shop-product {
+  aspect-ratio: 2 / 3;
+  padding: 0;
+}
+.shop-catalog-items.layout-poster > .shop-skeleton .shop-product-copy {
+  display: none;
+}
+.layout-poster > .shop-poster-card {
+  animation: shop-tile-in 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--shop-tile-delay, 0ms);
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.storefront .shop-poster-card {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: calc(var(--shop-radius, 24px) + 2px);
+  background: var(--wash);
+  /* A fixed dark shadow, not an ink mix: on a dark palette ink is light and the
+     shadow would turn into a glow around the card. */
+  box-shadow: 0 18px 38px rgb(4 6 8 / 0.38);
+}
+.shop-poster-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.shop-poster-art .shop-image {
+  position: absolute;
+  inset: 0;
+}
+.shop-poster-art .shop-image > img {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* A sold-out poster stays browsable but loses its colour, like every other
+   photo-first grid. */
+.shop-poster-card.is-unavailable .shop-poster-art .shop-image > img {
+  filter: saturate(0.42);
+}
+/* The scrim has to do two jobs: fade the top edge so the sale pill reads on a
+   pale photo, and turn the bottom half dark enough for white copy on ANY photo.
+   It is one element instead of a photo overlay so the poster keeps its own
+   <img> (the shared ShopImage keeps its loading and fallback states). */
+.shop-poster-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(8 10 12 / 0.34) 0%, rgb(8 10 12 / 0) 24%),
+    linear-gradient(
+      180deg,
+      rgb(8 10 12 / 0) 30%,
+      rgb(8 10 12 / 0.34) 56%,
+      rgb(8 10 12 / 0.82) 82%,
+      rgb(8 10 12 / 0.94) 100%
+    );
+}
+/* The sale pill keeps the reference's dark glass instead of the flat red badge:
+   over a photo it reads as a label, not as a cut-out. */
+.shop-poster-card .shop-sale-label {
+  z-index: 3;
+  top: 14px;
+  inset-inline-end: 14px;
+  padding: 5px 10px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(9 11 13 / 0.52);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  /* "25% off" is English text with the number first; without its own LTR base
+     an RTL page would print "OFF 25%". */
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.26);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.shop-poster-body {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 0 15px 15px;
+  color: #ffffff;
+  text-align: start;
+}
+/* Gallery dots: small, centred, and above the copy like the reference. The
+   button is the tap target; the dot itself is drawn by ::before so the active
+   dot can grow into a short capsule without moving its neighbours. */
+.shop-poster-dots {
+  display: flex;
+  align-self: center;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+.shop-poster-dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+.shop-poster-dot::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.45);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition:
+    width 220ms ease,
+    background 220ms ease;
+}
+.shop-poster-dot.is-active::before {
+  width: 16px;
+  background: #ffffff;
+}
+.shop-poster-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+.shop-poster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.shop-poster-head h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(18px, 2.6vw, 21px);
+  font-weight: var(--shop-display-weight, 750);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.35);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.shop-poster-head h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The price is one compact pill so the name keeps its line. The struck-through
+   old price is dropped: the corner badge already carries the discount, and a
+   second number would turn the pill into a price block. */
+.shop-poster-price.price-stack {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0;
+  padding: 6px 11px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  background: rgb(9 11 13 / 0.6);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.shop-poster-price .price-was {
+  display: none;
+}
+.shop-poster-price .price-lbp {
+  color: rgb(255 255 255 / 0.74);
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+.shop-poster-body p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.35);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.shop-poster-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.shop-poster-chip {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(9 11 13 / 0.48);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.shop-poster-chip.is-stock {
+  /* A number leads this one ("4 left", "Sold out"), so it needs the same LTR
+     base as the sale pill on an RTL page. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: rgb(255 255 255 / 0.86);
+}
+.shop-poster-action {
+  margin-top: 2px;
+}
+.shop-poster-action .shop-add-to-cart,
+.shop-poster-action .shop-qty-stepper {
+  width: 100%;
+  margin-inline-start: 0;
+  justify-content: center;
+}
+/* The buy bar is the shop's own surface on the photo: white for a light
+   palette, the dark card face for a dark one, always with the palette's ink. */
+.shop-poster-action .shop-add-to-cart {
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 14px 28px rgb(0 0 0 / 0.34),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.shop-poster-action .shop-add-to-cart.is-sold-out {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.16);
+  color: #ffffff;
+  box-shadow: none;
+}
+/* A product that needs a choice can already sit in the cart; its count badge
+   inherits a surface chip that would vanish on the pale bar. */
+.shop-poster-action .shop-choose-count {
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface));
+  color: var(--ink);
+}
+/* The stepper keeps the bar's height, so a card in the cart lines up with the
+   ones that are not. */
+.shop-poster-action .shop-qty-stepper {
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 4px;
+  border-color: rgb(255 255 255 / 0.26);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.34);
+}
+.shop-poster-action .shop-qty-stepper button {
+  width: 36px;
+  height: 36px;
+  color: var(--primary);
+}
+.shop-poster-action .shop-qty-stepper button:hover:not(:disabled) {
+  background: var(--accent-wash);
+}
+.shop-poster-action .shop-qty-stepper output {
+  color: var(--ink);
+}
+/* The photo draws no border of its own, so the keyboard ring has to be the
+   card's. */
+.storefront .shop-poster-card:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .storefront .shop-poster-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 28px 54px rgb(4 6 8 / 0.46);
+  }
+  .shop-poster-card:hover .shop-poster-art .shop-image > img {
+    transform: scale(1.05);
+  }
+  .shop-poster-action .shop-add-to-cart:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--surface) 88%, var(--primary));
+    transform: none;
+  }
+}
+/* Two posters per row on tablets; one full-width poster per row on a phone,
+   where the copy needs the whole card to stay readable. */
+@media (max-width: 900px) {
+  .shop-catalog-items.layout-poster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .shop-catalog-items.layout-poster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .shop-poster-body {
+    gap: 8px;
+    padding: 0 13px 13px;
+  }
+  .shop-poster-head h3 {
+    font-size: 19px;
+  }
+  .shop-poster-action .shop-add-to-cart {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .shop-poster-action .shop-qty-stepper {
+    min-height: 44px;
+  }
+  .shop-poster-action .shop-qty-stepper button {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout-poster > .shop-poster-card,
+  .shop-poster-art .shop-image > img,
+  .shop-poster-dot::before {
+    animation: none;
+    transition: none;
+  }
+  .storefront .shop-poster-card:hover,
+  .shop-poster-card:hover .shop-poster-art .shop-image > img {
+    transform: none;
+  }
+}

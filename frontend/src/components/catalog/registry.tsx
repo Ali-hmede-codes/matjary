@@ -21,6 +21,7 @@ import { bannerGrid } from './layouts/banner';
 import { coverGrid } from './layouts/cover';
 import { glassGrid } from './layouts/glass';
 import { frameGrid } from './layouts/frame';
+import { posterGrid } from './layouts/poster';
 
 /**
  * The registry is the only place that knows every grid by name.
@@ -55,6 +56,7 @@ export const catalogGridByKey: Record<CatalogLayout, CatalogGrid> = {
   cover: coverGrid,
   glass: glassGrid,
   frame: frameGrid,
+  poster: posterGrid,
 };
 
 /** Every grid, in the catalogue's own order (the studio lists them grouped). */

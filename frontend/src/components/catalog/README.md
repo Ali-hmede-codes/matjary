@@ -42,7 +42,8 @@ catalog/
    ├─ banner.tsx + banner.css
    ├─ cover.tsx + cover.css
    ├─ glass.tsx + glass.css
-   └─ frame.tsx + frame.css
+   ├─ frame.tsx + frame.css
+   └─ poster.tsx + poster.css
 ```
 
 ## Add a grid

@@ -36,6 +36,7 @@ export const previewProducts: Product[] = [
     priceCents: '1850',
     stockQuantity: null,
     imageKeys: [photo1, photo2],
+    tags: ['Best Seller'],
   },
   {
     ...base,
@@ -46,7 +47,7 @@ export const previewProducts: Product[] = [
     priceCents: '1200',
     compareAtPriceCents: '1600',
     stockQuantity: 24,
-    imageKeys: [photo2],
+    imageKeys: [photo2, photo5, photo3],
   },
   {
     ...base,
@@ -67,6 +68,7 @@ export const previewProducts: Product[] = [
     priceCents: '2400',
     stockQuantity: 4,
     imageKeys: [photo4],
+    tags: ['Staff pick'],
   },
   {
     ...base,

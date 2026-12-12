@@ -36,6 +36,7 @@ export const catalogLayouts = [
   'cover',
   'glass',
   'frame',
+  'poster',
 ] as const;
 export type CatalogLayout = (typeof catalogLayouts)[number];
 
@@ -87,6 +88,7 @@ export const catalogLayoutGroupOf: Record<CatalogLayout, CatalogLayoutGroup> = {
   cover: 'ecommerce',
   glass: 'ecommerce',
   frame: 'ecommerce',
+  poster: 'ecommerce',
 };
 
 export interface CatalogLayoutInfo {
@@ -208,5 +210,10 @@ export const catalogLayoutInfo: Record<CatalogLayout, CatalogLayoutInfo> = {
     label: 'Frame card',
     hint: 'A brand-coloured frame with a light photo window and a square buy button.',
     ratio: '1:1',
+  },
+  poster: {
+    label: 'Poster card',
+    hint: 'A tall full-bleed photo with the copy and a full-width buy bar.',
+    ratio: '2:3',
   },
 };
