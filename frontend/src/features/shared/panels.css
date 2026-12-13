@@ -1613,6 +1613,18 @@
   height: 44px;
   padding: 8px;
 }
+.media-upload-count {
+  margin: 0;
+  font-size: 11px;
+}
+.media-upload-at-limit {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--panel-line);
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+}
 .panel-preview-media {
   display: block;
   max-width: 100%;

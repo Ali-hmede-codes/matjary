@@ -501,6 +501,12 @@ export class Store extends BaseEntity {
   @Column({ name: 'banner_key', type: 'varchar', length: 512, nullable: true })
   bannerKey!: string | null;
 
+  // One to three shop-scoped carousel pictures, in display order. Each key is
+  // a processed variant of a `store_carousel` media asset; the store update
+  // enforces the three-picture cap.
+  @Column({ name: 'carousel_image_keys', type: 'json', nullable: true })
+  carouselImageKeys!: string[] | null;
+
   @Column({
     name: 'subscription_tier',
     type: 'enum',
@@ -1303,6 +1309,7 @@ export class MediaAsset extends BaseEntity {
     | 'post'
     | 'store_logo'
     | 'store_banner'
+    | 'store_carousel'
     | 'product_image'
     | 'store_story'
     | 'category_image';

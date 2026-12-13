@@ -21,6 +21,7 @@ export function MediaUpload({
   maxImageBytes,
   maxVideoBytes,
   allowVideo = false,
+  maxItems,
   disabled = false,
 }: {
   targetId: UploadTarget;
@@ -33,9 +34,15 @@ export function MediaUpload({
   maxImageBytes?: number;
   maxVideoBytes?: number;
   allowVideo?: boolean;
+  /** Cap for gallery purposes; the upload zone disappears at the limit. */
+  maxItems?: number;
   disabled?: boolean;
 }) {
-  const isGallery = purpose === 'product_image' || purpose === 'post';
+  const isGallery =
+    purpose === 'product_image' ||
+    purpose === 'post' ||
+    purpose === 'store_carousel';
+  const atLimit = maxItems != null && keys.length >= maxItems;
   // The hook reports the processed asset; this editor only tracks the saved
   // variant keys it will submit with the rest of the form.
   const upload = useMediaUpload({
@@ -93,34 +100,46 @@ export function MediaUpload({
           ))}
         </div>
       )}
-      <label
-        className={`panel-upload-zone ${disabled || busy || pendingId ? 'disabled' : ''}`}
-      >
-        <ImagePlus size={24} />
-        <strong>
-          {busy
-            ? progress
-            : keys.length && !isGallery
-              ? 'Choose a replacement'
-              : 'Choose from your device'}
-        </strong>
-        <small>
-          JPG, PNG, WebP or AVIF · up to{' '}
-          {Math.round((maxImageBytes ?? 10485760) / 1048576)} MB
-          {allowVideo &&
-            ` · videos up to ${Math.round((maxVideoBytes ?? 52428800) / 1048576)} MB`}
-        </small>
-        <input
-          type="file"
-          disabled={disabled || busy || Boolean(pendingId)}
-          accept={`image/jpeg,image/png,image/webp,image/avif${allowVideo ? ',video/mp4,video/quicktime,video/webm' : ''}`}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) void start(file);
-          }}
-        />
-      </label>
+      {maxItems != null && (
+        <p className="panel-muted media-upload-count">
+          {keys.length} of {maxItems} photos
+        </p>
+      )}
+      {!atLimit && (
+        <label
+          className={`panel-upload-zone ${disabled || busy || pendingId ? 'disabled' : ''}`}
+        >
+          <ImagePlus size={24} />
+          <strong>
+            {busy
+              ? progress
+              : keys.length && !isGallery
+                ? 'Choose a replacement'
+                : 'Choose from your device'}
+          </strong>
+          <small>
+            JPG, PNG, WebP or AVIF · up to{' '}
+            {Math.round((maxImageBytes ?? 10485760) / 1048576)} MB
+            {allowVideo &&
+              ` · videos up to ${Math.round((maxVideoBytes ?? 52428800) / 1048576)} MB`}
+          </small>
+          <input
+            type="file"
+            disabled={disabled || busy || Boolean(pendingId)}
+            accept={`image/jpeg,image/png,image/webp,image/avif${allowVideo ? ',video/mp4,video/quicktime,video/webm' : ''}`}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void start(file);
+            }}
+          />
+        </label>
+      )}
+      {atLimit && (
+        <p className="panel-muted media-upload-at-limit">
+          You’ve added all {maxItems} photos. Remove one to choose another.
+        </p>
+      )}
       {progress && !busy && (
         <p role="status" className="panel-muted">
           {progress}

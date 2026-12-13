@@ -31,6 +31,7 @@ import { SubscriptionLockLifecycle1796164800000 } from './migrations/17961648000
 import { CategoryImageUrl1796251200000 } from './migrations/1796251200000-CategoryImageUrl';
 import { CategoryImageUpload1796424000000 } from './migrations/1796424000000-CategoryImageUpload';
 import { ShopCurrency1796510400000 } from './migrations/1796510400000-ShopCurrency';
+import { StoreCarousel1796596800000 } from './migrations/1796596800000-StoreCarousel';
 import { OwnerMediaTargets1793832000000 } from './migrations/1793832000000-OwnerMediaTargets';
 import { AddUserRoles1793745600000 } from './migrations/1793745600000-AddUserRoles';
 import { WebsiteSettings1793659200000 } from './migrations/1793659200000-WebsiteSettings';
@@ -122,6 +123,7 @@ export function createDatabaseOptions(
       CategoryImageUrl1796251200000,
       CategoryImageUpload1796424000000,
       ShopCurrency1796510400000,
+      StoreCarousel1796596800000,
     ],
     migrationsTableName: 'schema_migrations',
     // MySQL DDL implicitly commits; never pretend migrations are atomic.

@@ -147,6 +147,9 @@ export function StoreEditor({ store }: { store?: OwnerStore }) {
   const [description, setDescription] = useState(store?.description || '');
   const [logo, setLogo] = useState(store?.logoKey || '');
   const [banner, setBanner] = useState(store?.bannerKey || '');
+  const [carousel, setCarousel] = useState<string[]>(
+    store?.carouselImageKeys ?? [],
+  );
   const [socials, setSocials] = useState<Record<string, string>>(() =>
     initialSocials(store),
   );
@@ -209,6 +212,7 @@ export function StoreEditor({ store }: { store?: OwnerStore }) {
     description,
     logo,
     banner,
+    carousel,
     socials,
     branches: branchDrafts.map((branch) => branchPayload(branch)),
   });
@@ -351,7 +355,13 @@ export function StoreEditor({ store }: { store?: OwnerStore }) {
         brandColor: color,
         description: description.trim() || null,
         socialMediaLinks,
-        ...(target ? { logoKey: logo || null, bannerKey: banner || null } : {}),
+        ...(target
+          ? {
+              logoKey: logo || null,
+              bannerKey: banner || null,
+              carouselImageKeys: carousel.length ? carousel : null,
+            }
+          : {}),
         ...(target || branchBodies.length ? { branches: branchBodies } : {}),
       };
       const updated = await mutate<OwnerStore>(
@@ -578,7 +588,7 @@ export function StoreEditor({ store }: { store?: OwnerStore }) {
               id="store-media"
               icon={ImagePlus}
               title="Give your store a face"
-              hint="Optional. Your initials and chosen color look great too."
+              hint="Optional. Add a logo, a cover photo and up to three carousel pictures."
             >
               {created && !store && (
                 <Notice>
@@ -590,7 +600,7 @@ export function StoreEditor({ store }: { store?: OwnerStore }) {
               {!existing && !readyForMedia && (
                 <p className="panel-muted">
                   Add a store name and business category first — then choose
-                  your logo and cover photo here.
+                  your logo, cover and carousel photos here.
                 </p>
               )}
               <MediaUpload
@@ -635,6 +645,32 @@ export function StoreEditor({ store }: { store?: OwnerStore }) {
                     : undefined
                 }
               />
+              <MediaUpload
+                targetId={ensureShop}
+                purpose="store_carousel"
+                label="Shop carousel"
+                keys={carousel}
+                onChange={setCarousel}
+                maxItems={3}
+                onBusy={setUploading}
+                onPending={setProcessing}
+                disabled={
+                  busy ||
+                  lifecycleBusy ||
+                  uploading ||
+                  processing ||
+                  (!existing && !readyForMedia)
+                }
+                maxImageBytes={
+                  typeof summary.limits.maxImageSizeBytes === 'number'
+                    ? summary.limits.maxImageSizeBytes
+                    : undefined
+                }
+              />
+              <p className="panel-muted">
+                Up to three photos. They become a slideshow under your shop
+                header, in the order you add them.
+              </p>
             </SettingsSection>
             <SettingsGroup
               icon={AlignLeft}

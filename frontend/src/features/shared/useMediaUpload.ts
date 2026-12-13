@@ -6,6 +6,7 @@ export type UploadPurpose =
   | 'post'
   | 'store_logo'
   | 'store_banner'
+  | 'store_carousel'
   | 'product_image'
   | 'store_story'
   | 'category_image';

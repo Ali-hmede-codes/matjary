@@ -51,6 +51,8 @@ export interface Store {
   enableProductsSection?: boolean;
   logoKey?: string | null;
   bannerKey?: string | null;
+  // One to three shop carousel pictures, in display order.
+  carouselImageKeys?: string[] | null;
   socialMediaLinks?: Record<string, string> | null;
   branches?: StoreBranch[] | null;
   location?: {

@@ -50,6 +50,7 @@ import { randomUUID } from 'node:crypto';
 const STORE_SCOPED_PURPOSES: ReadonlyArray<MediaAsset['purpose']> = [
   'store_logo',
   'store_banner',
+  'store_carousel',
   'store_story',
   'category_image',
 ];
@@ -112,6 +113,7 @@ export class MediaService {
     if (
       purpose === 'store_logo' ||
       purpose === 'store_banner' ||
+      purpose === 'store_carousel' ||
       purpose === 'category_image'
     )
       return parent.ownerId === userId;
@@ -206,12 +208,15 @@ export class MediaService {
             const attached = parent.product?.imageKeys?.length ?? 0;
             const limit = target.storeId
               ? // A shop has one logo and one banner, but one picture per
-                // category: a replaced picture leaves its old asset behind, so
-                // a fixed count would lock the owner out. The storage
-                // allowance still bounds the bytes.
+                // category and up to three carousel pictures: a replaced
+                // picture leaves its old asset behind, so a fixed count would
+                // lock the owner out. The storage allowance still bounds the
+                // bytes.
                 dto.purpose === 'category_image'
                 ? null
-                : 1
+                : dto.purpose === 'store_carousel'
+                  ? 3
+                  : 1
               : target.productId
                 ? boundedLimit(20, limits.maxImageCount)
                 : limits.maxImageCount;
@@ -554,6 +559,12 @@ export class MediaService {
             select: { imageKey: true },
           })
         ).some((category) => belongs(category.imageKey));
+      // A carousel picture is attached through the store's ordered key list.
+      const carouselAttached =
+        !attached &&
+        variant.asset.purpose === 'store_carousel' &&
+        store != null &&
+        Boolean(store.carouselImageKeys?.some(belongs));
       // A story's processed media is public only while the story is live and
       // its shop is active; an expired or deleted story stops serving bytes.
       const storyAttached =
@@ -564,7 +575,7 @@ export class MediaService {
         }));
       const visible =
         variant.asset.status === MediaStatus.READY &&
-        (attached || storyAttached || categoryAttached) &&
+        (attached || storyAttached || categoryAttached || carouselAttached) &&
         (!store || store.status === StoreStatus.ACTIVE);
       const manageable = await this.canManageParent(
         this.mediaAssets.manager,

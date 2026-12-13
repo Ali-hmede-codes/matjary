@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   catalogLayout,
+  carouselSlides,
   categoryIndexGroups,
   categorySlug,
   findCategoryBySlug,
@@ -266,6 +267,21 @@ test('verification requires an active badge and keeps a seven-day grace window',
       false,
     );
   }
+});
+
+test('a shop carousel keeps three unique, non-empty pictures', () => {
+  assert.deepEqual(carouselSlides(null), []);
+  assert.deepEqual(
+    carouselSlides([
+      'media/one.jpg',
+      '',
+      'media/two.jpg',
+      'media/one.jpg',
+      'media/three.jpg',
+      'media/four.jpg',
+    ]),
+    ['media/one.jpg', 'media/two.jpg', 'media/three.jpg'],
+  );
 });
 
 test('shop URLs support deep links', () => {

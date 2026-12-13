@@ -154,6 +154,13 @@ export function storeProductPath(
   return `/stores/${encodeURIComponent(shopSlug)}/p/${encodeURIComponent(productSlug)}/`;
 }
 
+/** A shop carousel shows one to three unique pictures, in owner order. */
+export function carouselSlides(
+  images: readonly string[] | null | undefined,
+): string[] {
+  return [...new Set(images ?? [])].filter(Boolean).slice(0, 3);
+}
+
 /** The public shop fields that decide what a link preview looks like. */
 export type ShareIdentity = Pick<
   Store,

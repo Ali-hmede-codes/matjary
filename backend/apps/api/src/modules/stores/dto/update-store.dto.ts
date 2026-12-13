@@ -15,6 +15,7 @@ import {
   ArrayMaxSize,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { SocialMediaLinks, StoreType } from '@app/database';
@@ -220,4 +221,13 @@ export class UpdateStoreDto {
   @IsString()
   @Length(0, 512)
   bannerKey?: string | null;
+
+  // One to three shop carousel pictures, in display order. The service also
+  // deduplicates them; the database/media layer caps the uploaded assets.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  @MaxLength(512, { each: true })
+  carouselImageKeys?: string[] | null;
 }

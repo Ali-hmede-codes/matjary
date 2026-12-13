@@ -128,6 +128,8 @@ export class StoreResponseDto {
   socialMediaLinks!: SocialMediaLinks | null;
   logoKey!: string | null;
   bannerKey!: string | null;
+  // One to three shop carousel pictures in display order.
+  carouselImageKeys!: string[] | null;
   subscriptionTier!: StoreSubscriptionTier;
   subscriptionExpiresAt!: Date | null;
   postsCountThisMonth!: number;
@@ -221,6 +223,7 @@ export function toStoreResponseDto(
     socialMediaLinks: store.socialMediaLinks,
     logoKey: store.logoKey,
     bannerKey: store.bannerKey,
+    carouselImageKeys: store.carouselImageKeys ?? null,
     subscriptionTier: store.subscriptionTier,
     subscriptionExpiresAt: store.subscriptionExpiresAt,
     postsCountThisMonth: store.postsCountThisMonth,

@@ -73,6 +73,7 @@ import { ProductOptionsProvider } from './options/ProductOptionsProvider';
 import { CategoryShowcase } from './CategoryShowcase';
 import { CoverEdge } from './CoverEdge';
 import { OfferBanner } from './OfferBanner';
+import { StoreCarousel } from './StoreCarousel';
 import { StorePostWall } from './StorePostWall';
 import { ShopBranches } from './ShopBranches';
 import { SocialIcon } from './SocialIcon';
@@ -958,6 +959,10 @@ export function StorePage({ slug }: { slug: string | null }) {
                 design={presentation.design}
                 restaurant={presentation.restaurant}
                 cartEnabled={store.enableCart !== false}
+              />
+              <StoreCarousel
+                images={store.carouselImageKeys}
+                shopName={store.name}
               />
               {storeQuery.isError && (
                 <StatusBanner

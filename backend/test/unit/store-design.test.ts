@@ -7,6 +7,7 @@ import type { QueryRunner } from 'typeorm';
 import type { DesignSettings } from '../../libs/database/src/entities';
 import { UpdateStoreDto } from '../../apps/api/src/modules/stores/dto/update-store.dto';
 import { ShopCurrency1796510400000 } from '../../libs/database/src/migrations/1796510400000-ShopCurrency';
+import { StoreCarousel1796596800000 } from '../../libs/database/src/migrations/1796596800000-StoreCarousel';
 import {
   StoreDesignSettingsDto,
   DESIGN_CATALOG_LAYOUT_KEYS,
@@ -243,6 +244,42 @@ test('the shop currency is validated and migrates reversibly', async () => {
   queries.length = 0;
   await migration.down(runner);
   assert.equal(queries[0], 'ALTER TABLE `stores` DROP COLUMN `currency`');
+});
+
+test('the carousel keeps three processed keys and has reversible DDL', async () => {
+  const storeErrors = (value: unknown) =>
+    validateSync(plainToInstance(UpdateStoreDto, value), { whitelist: true });
+  const keys = [
+    'media/a/jpeg-480.jpg',
+    'media/b/jpeg-480.jpg',
+    'media/c/jpeg-480.jpg',
+  ];
+  assert.equal(storeErrors({ carouselImageKeys: keys }).length, 0);
+  assert.equal(storeErrors({ carouselImageKeys: null }).length, 0);
+  assert.ok(
+    storeErrors({ carouselImageKeys: [...keys, 'media/d/jpeg-480.jpg'] })
+      .length > 0,
+  );
+  assert.ok(storeErrors({ carouselImageKeys: ['ok', 3] }).length > 0);
+
+  const queries: string[] = [];
+  const runner = {
+    query: async (sql: string) => {
+      queries.push(sql);
+      // The down() guard counts carousel assets before dropping the column.
+      return /COUNT\(\*\)/u.test(sql) ? [{ count: 0 }] : undefined;
+    },
+  } as unknown as QueryRunner;
+  const migration = new StoreCarousel1796596800000();
+  await migration.up(runner);
+  assert.match(queries[0] ?? '', /ADD COLUMN `carousel_image_keys` JSON NULL/u);
+  assert.match(queries.join('\n'), /'store_carousel'/u);
+  queries.length = 0;
+  await migration.down(runner);
+  assert.equal(
+    queries.at(-1),
+    'ALTER TABLE `stores` DROP COLUMN `carousel_image_keys`',
+  );
 });
 
 test('saved design overrides are bounded', () => {

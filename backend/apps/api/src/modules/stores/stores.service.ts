@@ -216,6 +216,16 @@ export class StoresService {
     return slug;
   }
 
+  /** Keep the carousel to three unique, non-empty processed keys. */
+  private carouselKeys(
+    keys: readonly string[] | null | undefined,
+  ): string[] | null {
+    const unique = [
+      ...new Set((keys ?? []).map((key) => key.trim()).filter(Boolean)),
+    ].slice(0, 3);
+    return unique.length ? unique : null;
+  }
+
   async findAll(
     ownerId: string | undefined,
     limit: number,
@@ -563,6 +573,14 @@ export class StoresService {
         [dto.bannerKey],
         [store.bannerKey],
       );
+      await assertMediaAttachment(
+        this.stores.manager,
+        userId,
+        'store_carousel',
+        store.id,
+        dto.carouselImageKeys ?? [],
+        store.carouselImageKeys ?? [],
+      );
       if (dto.name !== undefined) store.name = dto.name;
       if (dto.brandColor !== undefined) store.brandColor = dto.brandColor;
       if (dto.description !== undefined) store.description = dto.description;
@@ -576,6 +594,8 @@ export class StoresService {
         store.socialMediaLinks = dto.socialMediaLinks;
       if (dto.logoKey !== undefined) store.logoKey = dto.logoKey;
       if (dto.bannerKey !== undefined) store.bannerKey = dto.bannerKey;
+      if (dto.carouselImageKeys !== undefined)
+        store.carouselImageKeys = this.carouselKeys(dto.carouselImageKeys);
 
       // A design save replaces the whole visual system. Overrides for sections
       // this store no longer owns are dropped before they reach the JSON column.

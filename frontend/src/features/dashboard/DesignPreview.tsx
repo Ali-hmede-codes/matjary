@@ -15,6 +15,7 @@ import { ArrowUpRight, Images, ShoppingBag, Utensils, X } from 'lucide-react';
 import { CategoryShowcase } from '../../components/CategoryShowcase';
 import { CoverEdge } from '../../components/CoverEdge';
 import { OfferBanner } from '../../components/OfferBanner';
+import { StoreCarousel } from '../../components/StoreCarousel';
 import { StoreAvatar } from '../../components/StoreAvatar';
 import { StorePostWall } from '../../components/StorePostWall';
 import { CatalogItems, ShopImage } from '../../components/catalog';
@@ -171,6 +172,8 @@ export function DesignPreviewStage({
           restaurant={presentation.restaurant}
           cartEnabled={store.enableCart !== false}
         />
+
+        <StoreCarousel images={store.carouselImageKeys} shopName={store.name} />
 
         <div className="shop-content">
           {tabs.length === 0 ? (

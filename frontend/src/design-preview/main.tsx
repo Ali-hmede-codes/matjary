@@ -7,6 +7,7 @@ import './preview.css';
 import { DesignPreviewStage } from '../features/dashboard/DesignPreview';
 import type { OwnerStore } from '../features/dashboard/OwnerPanel';
 import { normalizeDesign } from '../lib/design.ts';
+import { previewPhoto } from '../lib/design-preview.ts';
 
 // A developer-only stage for the design studio's live preview. It renders the
 // exact same component the dashboard does, with the design taken from the URL,
@@ -59,6 +60,7 @@ const store: OwnerStore = {
   showPricesInLbp: params.get('lbp') === '1',
   logoKey: null,
   bannerKey: null,
+  carouselImageKeys: [previewPhoto(0), previewPhoto(1), previewPhoto(2)],
 };
 
 createRoot(document.getElementById('root')!).render(
