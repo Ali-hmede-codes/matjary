@@ -41,6 +41,8 @@ import {
   toggleProductOptionChoice,
   slugDraft,
   sizedMediaKey,
+  sharePath,
+  shareVersion,
   storeCategoryPath,
   storeItemPath,
   storeMenuItemPath,
@@ -282,6 +284,39 @@ test('shop URLs support deep links', () => {
     `/stores/${'a'.repeat(192)}`,
   ])
     assert.equal(storeSlugFromPath(path), null);
+});
+
+test('social share links carry a preview version that changes with the logo', () => {
+  const shop = {
+    name: 'Olive Kitchen',
+    description: 'Lebanese kitchen',
+    brandColor: '#254e40',
+    logoKey: 'media/one/two/jpeg-480.jpg',
+    bannerKey: 'media/one/three/jpeg-1600.jpg',
+  };
+  const version = shareVersion(shop);
+  assert.match(version, /^[a-z0-9]+$/u);
+  // The same shop renders the same link, so ordinary shares stay stable.
+  assert.equal(shareVersion({ ...shop }), version);
+  // A new logo/banner/name/description changes the shared URL; the cached
+  // Android preview for the old URL can no longer win.
+  for (const patch of [
+    { logoKey: 'media/one/four/jpeg-480.jpg' },
+    { bannerKey: 'media/one/five/jpeg-1600.jpg' },
+    { name: 'Olive Kitchen Beirut' },
+    { description: 'A new description' },
+    { brandColor: '#994a2c' },
+  ]) {
+    assert.notEqual(shareVersion({ ...shop, ...patch }), version);
+  }
+  assert.equal(
+    sharePath('/stores/olive-kitchen/', shop),
+    `/stores/olive-kitchen/?v=${version}`,
+  );
+  assert.equal(
+    sharePath('/stores/olive-kitchen/?view=catalog', shop),
+    `/stores/olive-kitchen/?view=catalog&v=${version}`,
+  );
 });
 
 test('menu items link to the shop sheet while retail items keep their page', () => {

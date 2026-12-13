@@ -14,6 +14,7 @@ import {
   categorySlug,
   catalogLayout,
   categoryIndexGroups,
+  sharePath,
   storeCategoryPath,
   storeMediaUrl,
   storeMenuPath,
@@ -171,7 +172,10 @@ export function StoreCategoryPage({
   const layout = presentation.design
     ? resolveCategoryLayout(presentation.design, categoryPosition, group.key)
     : catalogLayout(categoryPosition);
-  const shareUrl = `${window.location.origin}${storeCategoryPath(shopSlug, categoryParam)}`;
+  const shareUrl = `${window.location.origin}${sharePath(
+    storeCategoryPath(shopSlug, categoryParam),
+    store,
+  )}`;
   return (
     <StoreDetailShell
       store={store}

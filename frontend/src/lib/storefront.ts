@@ -154,6 +154,45 @@ export function storeProductPath(
   return `/stores/${encodeURIComponent(shopSlug)}/p/${encodeURIComponent(productSlug)}/`;
 }
 
+/** The public shop fields that decide what a link preview looks like. */
+export type ShareIdentity = Pick<
+  Store,
+  'logoKey' | 'bannerKey' | 'name' | 'description' | 'brandColor'
+>;
+
+/**
+ * A short, stable version of a shop's public identity for social share links.
+ *
+ * WhatsApp, Facebook and the Android share sheets cache a link preview by the
+ * shared page URL. The generated card's own URL changes with the logo, but a
+ * cache that already stored the old preview for `/stores/<slug>/` never asks
+ * for the new tags. Appending this version makes the owner's next share a new
+ * URL, so the crawler fetches the current logo. The clean storefront URL stays
+ * canonical and unchanged.
+ */
+export function shareVersion(shop: ShareIdentity): string {
+  const raw = [
+    shop.logoKey ?? '',
+    shop.bannerKey ?? '',
+    shop.name ?? '',
+    shop.description ?? '',
+    shop.brandColor ?? '',
+  ].join('\u0000');
+  // FNV-1a: synchronous, dependency-free, and stable across sessions.
+  let hash = 2166136261;
+  for (const char of raw) {
+    hash ^= char.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** A share path carrying the shop's current preview version. */
+export function sharePath(path: string, shop: ShareIdentity): string {
+  const separator = path.includes('?') ? '&' : '?';
+  return `${path}${separator}v=${shareVersion(shop)}`;
+}
+
 /**
  * A menu item's address is the shop menu with the item's sheet open. Menu shops
  * have no standalone /p/ page, so internal links use this instead of a redirect.

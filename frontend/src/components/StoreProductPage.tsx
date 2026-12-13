@@ -27,6 +27,7 @@ import {
   storeCategoryPath,
   storeMediaUrl,
   storeMenuItemPath,
+  sharePath,
   storePath,
   storePresentation,
   storeProductPath,
@@ -129,7 +130,10 @@ export function StoreProductPage({
   const share = useShare();
   const images = product?.imageKeys?.filter(Boolean) ?? [];
   const heroImage = images[imageIndex] ?? images[0];
-  const shareUrl = `${window.location.origin}${storeProductPath(shopSlug, productSlug)}`;
+  const productPath = storeProductPath(shopSlug, productSlug);
+  const shareUrl = store
+    ? `${window.location.origin}${sharePath(productPath, store)}`
+    : `${window.location.origin}${productPath}`;
   const price = product ? decimalPrice(productFromPriceCents(product)) : '';
 
   usePageSeo(
@@ -145,7 +149,7 @@ export function StoreProductPage({
             absoluteMedia(images[0] || store.logoKey) ??
             brandingUrl(assetUrl(settings.logoUrl)) ??
             `${window.location.origin}/banner.jpg`,
-          canonical: storeProductPath(shopSlug, productSlug),
+          canonical: productPath,
           type: 'product',
           siteName: settings.siteName,
           jsonLd: {
@@ -170,7 +174,9 @@ export function StoreProductPage({
             sku: product.slug,
             offers: {
               '@type': 'Offer',
-              url: shareUrl,
+              // The structured-data URL stays canonical; only share links carry
+              // the preview version that busts social caches.
+              url: `${window.location.origin}${productPath}`,
               priceCurrency: product.currency,
               ...(price ? { price } : {}),
               availability:

@@ -51,6 +51,7 @@ import {
   catalogLayout,
   menuShareDescription,
   lbpRateFor,
+  sharePath,
   storeCategoryPath,
   storeMediaUrl,
   storePath,
@@ -727,7 +728,7 @@ export function StorePage({ slug }: { slug: string | null }) {
                           `Browse the menu at ${store.name} — dishes, prices, and photos.`,
                         )
                       : (store.description ?? undefined),
-                    url: `${window.location.origin}${storePath(store.slug)}`,
+                    url: `${window.location.origin}${sharePath(storePath(store.slug), store)}`,
                   })
                 }
               >
