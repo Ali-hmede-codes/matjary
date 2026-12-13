@@ -312,9 +312,9 @@ export function ContentEditor({
   const [price, setPrice] = useState(
     item?.priceCents ? decimalPrice(item.priceCents) : '',
   );
-  const [currency, setCurrency] = useState(
-    item?.currency || store.currency || 'USD',
-  );
+  // The shop's main currency is authoritative; the server stamps every item
+  // with it, so the editor never offers a per-product currency.
+  const currency = store.currency || 'USD';
   // A sale is one optional old price beside the amount the item charges. For a
   // post the same switch edits the linked item, because that is the row whose
   // price the post and the shop both print.
@@ -387,7 +387,6 @@ export function ContentEditor({
   const snapshotOf = (values: {
     name: string;
     price: string;
-    currency: string;
     categoryId: string;
     availability: string;
     stock: string;
@@ -405,7 +404,6 @@ export function ContentEditor({
   const snapshot = snapshotOf({
     name,
     price,
-    currency,
     categoryId,
     availability,
     stock,
@@ -804,7 +802,6 @@ export function ContentEditor({
           ? {
               name: cleanName,
               priceCents: cents,
-              currency,
               categoryId: categoryId || null,
               requiresShipping: shipping,
             }
@@ -972,7 +969,6 @@ export function ContentEditor({
               name: cleanName,
               priceCents: cents,
               compareAtPriceCents: compareAtCents,
-              currency,
               categoryId: categoryId || null,
               stockQuantity,
               sku: sku.trim() || null,
@@ -1062,7 +1058,6 @@ export function ContentEditor({
         snapshotOf({
           name: cleanName,
           price,
-          currency,
           categoryId,
           availability: nextAvailability,
           stock,
@@ -1287,28 +1282,22 @@ export function ContentEditor({
               </label>
               <label>
                 Currency
-                <select
+                <input
                   value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                >
-                  {Array.from(
-                    new Set([
-                      currency,
-                      'USD',
-                      'LBP',
-                      'EUR',
-                      'GBP',
-                      'AED',
-                      'SAR',
-                    ]),
-                  ).map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                  readOnly
+                  disabled
+                  aria-label="Shop currency"
+                />
                 <small>
-                  New items default to your shop currency (
-                  {store.currency || 'USD'}). Existing items keep theirs.
+                  All items use the shop currency ({currency}). Change it in
+                  Shop settings.
                 </small>
+                {item?.currency && item.currency !== currency && (
+                  <small className="panel-field-error">
+                    This item was saved in {item.currency}. Saving stores the
+                    same amount in {currency}; adjust the price if needed.
+                  </small>
+                )}
               </label>
             </div>
             {priceError && (

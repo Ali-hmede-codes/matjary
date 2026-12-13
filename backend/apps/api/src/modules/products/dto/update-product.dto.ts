@@ -48,6 +48,8 @@ export class UpdateProductDto {
   @Max(Number.MAX_SAFE_INTEGER)
   compareAtPriceCents?: number | null;
 
+  // Deprecated: the shop's main currency is authoritative. Accepted so a
+  // cached dashboard does not fail on save, but the service ignores it.
   @IsOptional()
   @IsString()
   @Length(3, 3)

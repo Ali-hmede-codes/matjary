@@ -66,6 +66,7 @@ import { CreateStoreDto, CreateStoreLocationDto } from './dto/create-store.dto';
 import { UpdateStoreDto, UpdateStoreLocationDto } from './dto/update-store.dto';
 import { StoreBranchDto } from './dto/store-branch.dto';
 import { storedDesignSettings } from './store-design';
+import { convertStoreCurrency } from './store-currency';
 import { StoreResponseDto, toStoreResponseDto } from './dto/store-response.dto';
 import {
   StoreDirectoryResponseDto,
@@ -538,11 +539,12 @@ export class StoresService {
         if (dto.enableWhatsAppCheckout !== undefined)
           store.enableWhatsAppCheckout = dto.enableWhatsAppCheckout;
       }
-      // The shop's currency is a preference for new items, never a conversion
-      // of saved prices; the display toggle below is separate.
+      // The shop's main currency. Changing it rewrites every item once inside
+      // the transaction below; new items use it directly.
       if (dto.currency !== undefined) store.currency = dto.currency;
-      // Display preference only: no plan gate, because prices keep their own
-      // currency and the converted line is generated from the platform rate.
+      // Display preference only: no plan gate. This is the explicit "show the
+      // other currency" opt-in; a currency change resets it unless the owner
+      // sent a value in this same request.
       if (dto.showPricesInLbp !== undefined)
         store.showPricesInLbp = dto.showPricesInLbp;
       await assertMediaAttachment(
@@ -637,6 +639,21 @@ export class StoresService {
         );
         store.status = current.status;
         store.trashedAt = current.trashedAt;
+        // A save that does not touch these settings must not overwrite a
+        // concurrent currency change or converted-price choice with the stale
+        // values loaded before the row lock.
+        if (dto.currency === undefined) store.currency = current.currency;
+        if (dto.showPricesInLbp === undefined)
+          store.showPricesInLbp = current.showPricesInLbp;
+
+        // A currency change rewrites every item once at the platform rate, in
+        // this same transaction. The other-currency display is deliberately
+        // reset: it is a separate opt-in for the new main currency, never an
+        // automatic carry-over of the old direction.
+        if (dto.currency !== undefined && dto.currency !== current.currency) {
+          await convertStoreCurrency(manager, store.id, dto.currency);
+          if (dto.showPricesInLbp === undefined) store.showPricesInLbp = false;
+        }
 
         const nextPostsSection =
           dto.enablePostsSection ?? current.enablePostsSection;

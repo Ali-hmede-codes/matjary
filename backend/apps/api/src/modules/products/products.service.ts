@@ -218,6 +218,10 @@ export class ProductsService {
             where: { id: ownerId },
             lock: { mode: 'pessimistic_write' },
           });
+          // The owner lock serializes this write with a shop-currency change;
+          // read the settled main currency again before stamping the new item.
+          const lockedStore = await manager.findOneBy(Store, { id: storeId });
+          if (lockedStore) store.currency = lockedStore.currency;
           await assertSubscriptionActive(manager, ownerId);
           if (!store.enableProductsSection) {
             throw new ConflictException({ code: SECTION_DISABLED_CODE });
@@ -267,7 +271,7 @@ export class ProductsService {
               dto.compareAtPriceCents,
               dto.priceCents,
             ),
-            currency: dto.currency ?? 'USD',
+            currency: store.currency || 'USD',
             category: dto.category ?? ProductCategory.OTHER,
             categoryId: category?.id ?? null,
             status: dto.status ?? ProductStatus.DRAFT,
@@ -342,9 +346,12 @@ export class ProductsService {
 
       // Verify the signed-in account can author for this shop: its owner or an
       // invited team member.
-      const ownerId = (
-        await assertStoreAccess(this.products.manager, userId, product.storeId)
-      ).ownerId;
+      const access = await assertStoreAccess(
+        this.products.manager,
+        userId,
+        product.storeId,
+      );
+      const ownerId = access.ownerId;
 
       await assertMediaAttachment(
         this.products.manager,
@@ -381,7 +388,10 @@ export class ProductsService {
           dto.priceCents,
         );
       }
-      if (dto.currency !== undefined) product.currency = dto.currency;
+      // The shop's main currency is authoritative. New rows start in it, and
+      // editing an older row saved under another currency brings it in line.
+      // The currency is read again under the write lock below so a concurrent
+      // shop-currency change can never leave this row mislabeled.
       if (dto.category !== undefined) product.category = dto.category;
       if (dto.status !== undefined) product.status = dto.status;
       if (dto.sku !== undefined) product.sku = dto.sku;
@@ -400,6 +410,10 @@ export class ProductsService {
         async (manager) => {
           await lockOwnerContent(manager, 'product', product.id, ownerId);
           await assertSubscriptionActive(manager, ownerId);
+          const store = await manager.findOneBy(Store, {
+            id: product.storeId,
+          });
+          product.currency = store?.currency || product.currency;
           let categoryName: string | null = null;
           if (dto.categoryId === null) {
             product.categoryId = null;

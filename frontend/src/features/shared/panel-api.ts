@@ -147,6 +147,10 @@ export function panelError(error: unknown): string {
       return 'Check the options: every option needs a name and at least one value, and names must be unique.';
     if (error.code === 'PRODUCT_SALE_PRICE_INVALID')
       return 'The old price must be higher than the price shoppers pay.';
+    if (error.code === 'SHOP_CURRENCY_RATE_REQUIRED')
+      return 'Changing the shop currency needs the platform LBP rate. Ask an administrator to set it first, then try again.';
+    if (error.code === 'SHOP_CURRENCY_UNSUPPORTED_ITEMS')
+      return 'Some items are saved in another currency. Open those items and save them in USD or LBP, then change the shop currency.';
     if (error.code === 'SECTION_DISABLED')
       return 'This section is turned off for the shop. Turn it back on in the shop settings first.';
     if (error.code === 'SECTION_NO_ROOM')

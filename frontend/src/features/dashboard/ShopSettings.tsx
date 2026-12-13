@@ -129,6 +129,17 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
   const productsUsage = sections?.products;
   const orderWhatsAppMissing = whatsapp && !hasOrderWhatsApp(store);
 
+  /**
+   * The converted price line is an explicit opt-in for one main currency.
+   * Switching the shop currency never carries the old direction over: the
+   * owner must turn the other-currency display on again.
+   */
+  function chooseCurrency(next: 'USD' | 'LBP') {
+    if (next === currency) return;
+    setCurrency(next);
+    setLbp(false);
+  }
+
   async function save(event?: FormEvent) {
     event?.preventDefault();
     if (busy || !dirty) return;
@@ -138,9 +149,13 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
     if (cart !== Boolean(store.enableCart)) patch.enableCart = cart;
     if (whatsapp !== Boolean(store.enableWhatsAppCheckout))
       patch.enableWhatsAppCheckout = whatsapp;
-    if (currency !== (store.currency === 'LBP' ? 'LBP' : 'USD'))
-      patch.currency = currency;
-    if (lbp !== Boolean(store.showPricesInLbp)) patch.showPricesInLbp = lbp;
+    const currencyChanged =
+      currency !== (store.currency === 'LBP' ? 'LBP' : 'USD');
+    if (currencyChanged) patch.currency = currency;
+    // A currency change always sends the owner's converted-price choice: the
+    // server would otherwise turn the old direction off for them.
+    if (currencyChanged || lbp !== Boolean(store.showPricesInLbp))
+      patch.showPricesInLbp = lbp;
     if (postsSection !== (store.enablePostsSection !== false))
       patch.enablePostsSection = postsSection;
     if (productsSection !== (store.enableProductsSection !== false))
@@ -244,7 +259,7 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
             id="shop-prices"
             icon={Wallet}
             title="Prices"
-            hint="Choose the currency new items start in, and whether shoppers also see the other currency."
+            hint="Choose the main currency of the shop. Every item uses it; the converted line is optional."
           >
             <div
               className="shop-currency-choice"
@@ -259,7 +274,7 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
                   aria-checked={currency === code}
                   disabled={busy}
                   className={`shop-currency-option ${currency === code ? 'is-selected' : ''}`}
-                  onClick={() => setCurrency(code)}
+                  onClick={() => chooseCurrency(code)}
                 >
                   <strong>
                     {code === 'USD' ? 'US dollar' : 'Lebanese pound'}
@@ -271,9 +286,11 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
               ))}
             </div>
             <p className="panel-muted shop-currency-note">
-              New items start in{' '}
-              {currency === 'USD' ? 'US dollars' : 'Lebanese pounds'}. Existing
-              items keep the currency they were saved in.
+              Every item is priced in{' '}
+              {currency === 'USD' ? 'US dollars' : 'Lebanese pounds'}. Changing
+              the shop currency converts every item price once at the platform
+              rate and turns off the other-currency display until you enable it
+              again.
             </p>
             <label className="panel-toggle">
               <input
@@ -287,9 +304,11 @@ function SettingsEditor({ store }: { store: OwnerStore }) {
                 : 'Show prices in Lebanese pounds'}
               <small>
                 {settings.lbpExchangeRate
-                  ? `${new Intl.NumberFormat('en-US').format(
+                  ? `Turn this on to show the other currency under each price. ${new Intl.NumberFormat(
+                      'en-US',
+                    ).format(
                       settings.lbpExchangeRate,
-                    )} LBP = $1. ${settings.siteName} sets this rate. The extra line is display only and follows each item’s own currency.`
+                    )} LBP = $1, and ${settings.siteName} sets this rate. Each item still charges in the shop currency.`
                   : `You can turn this on once ${settings.siteName} sets the LBP exchange rate.`}
               </small>
             </label>
