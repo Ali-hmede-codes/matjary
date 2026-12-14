@@ -13,13 +13,20 @@ import {
 } from 'react';
 import { ArrowUpRight, Images, ShoppingBag, Utensils, X } from 'lucide-react';
 import { CategoryShowcase } from '../../components/CategoryShowcase';
+import { ComboOfferLabel } from '../../components/combo-labels';
 import { CoverEdge } from '../../components/CoverEdge';
 import { OfferBanner } from '../../components/OfferBanner';
 import { StoreCarousel } from '../../components/StoreCarousel';
 import { StoreAvatar } from '../../components/StoreAvatar';
 import { StorePostWall } from '../../components/StorePostWall';
 import { CatalogItems, ShopImage } from '../../components/catalog';
-import { resolveCategoryLayout, type StoreDesign } from '../../lib/design.ts';
+import {
+  comboLabelAt,
+  offerCoversCategory,
+  resolveCategoryLayout,
+  shopOffer,
+  type StoreDesign,
+} from '../../lib/design.ts';
 import {
   designPreviewData,
   designPreviewLbpRate,
@@ -122,6 +129,7 @@ export function DesignPreviewStage({
     (total, section) => total + section.items.length,
     0,
   );
+  const liveOffer = shopOffer(design);
 
   return (
     <div
@@ -295,7 +303,7 @@ export function DesignPreviewStage({
                           />
                         )}
                         <div className="shop-menu-sections">
-                          {sections.map(({ group, layout, items }) => (
+                          {sections.map(({ group, layout, items }, index) => (
                             <section
                               className="shop-menu-section"
                               key={group.key}
@@ -310,6 +318,18 @@ export function DesignPreviewStage({
                                     {items.length}{' '}
                                     {items.length === 1 ? 'item' : 'items'}
                                   </span>
+                                  {liveOffer &&
+                                    design.categoryIndexStyle === 'chips' &&
+                                    offerCoversCategory(
+                                      liveOffer,
+                                      group.key,
+                                    ) && (
+                                      <ComboOfferLabel
+                                        variant={comboLabelAt(index)}
+                                        percent={liveOffer.percent}
+                                        className="shop-menu-sale"
+                                      />
+                                    )}
                                 </h3>
                                 <span
                                   className="shop-menu-section-link"

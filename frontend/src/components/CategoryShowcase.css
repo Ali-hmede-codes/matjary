@@ -73,6 +73,9 @@
   isolation: isolate;
   display: flex;
   align-items: flex-end;
+  /* The sale sticker sizes from the card, so compact cards keep a compact
+     label and a wide banner does not get a poster-sized one. */
+  container-type: inline-size;
   overflow: hidden;
   aspect-ratio: 1.72 / 1;
   scroll-snap-align: start;
@@ -84,6 +87,16 @@
   transition:
     transform 240ms ease,
     box-shadow 240ms ease;
+}
+
+/* A live Combo Offer label owns the top corner of a discounted category card.
+   It is pointer-transparent so the whole card stays one link. */
+.combo-label.shop-category-sale {
+  position: absolute;
+  top: clamp(8px, 2.4cqw, 14px);
+  inset-inline-end: clamp(8px, 2.4cqw, 14px);
+  z-index: 3;
+  width: clamp(56px, 25cqw, 92px);
 }
 
 :dir(rtl) .shop-category-card {

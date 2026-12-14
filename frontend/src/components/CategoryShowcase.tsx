@@ -1,6 +1,11 @@
 import { useId, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import type { StoreDesign } from '../lib/design.ts';
+import {
+  comboLabelAt,
+  offerCoversCategory,
+  shopOffer,
+  type StoreDesign,
+} from '../lib/design.ts';
 import {
   categorySlug,
   storeCategoryPath,
@@ -8,6 +13,7 @@ import {
 } from '../lib/storefront';
 import { useUiLabel } from '../hooks/useUiLabel';
 import { enableMouseScrolling } from '../lib/website';
+import { ComboOfferLabel } from './combo-labels';
 
 /** Split a category name into the two-tone lines used by the reference cards. */
 function splitTitle(name: string): [string, string] | null {
@@ -28,10 +34,14 @@ function CategoryCard({
   group,
   design,
   shopSlug,
+  index,
+  salePercent,
 }: {
   group: MenuCategoryGroup;
   design: StoreDesign;
   shopSlug: string;
+  index: number;
+  salePercent: number | null;
 }) {
   const label = useUiLabel();
   const imageSrc = (design.showCategoryImages && group.imageUrl?.trim()) || '';
@@ -43,9 +53,9 @@ function CategoryCard({
   const countLabel = `${group.count} ${group.count === 1 ? 'item' : 'items'}`;
   return (
     <a
-      className={`shop-category-card is-${design.categoryIndexStyle}${showImage ? '' : ' is-empty'}`}
+      className={`shop-category-card is-${design.categoryIndexStyle}${showImage ? '' : ' is-empty'}${salePercent !== null ? ' has-sale' : ''}`}
       href={storeCategoryPath(shopSlug, categorySlug(group.name))}
-      aria-label={`${group.name} — ${countLabel}`}
+      aria-label={`${group.name} — ${countLabel}${salePercent !== null ? `, ${salePercent}% off` : ''}`}
     >
       <span className="shop-category-media" aria-hidden="true">
         {showImage && (
@@ -83,6 +93,13 @@ function CategoryCard({
           </span>
         )}
       </span>
+      {salePercent !== null && (
+        <ComboOfferLabel
+          variant={comboLabelAt(index)}
+          percent={salePercent}
+          className="shop-category-sale"
+        />
+      )}
     </a>
   );
 }
@@ -105,6 +122,7 @@ export function CategoryShowcase({
   // `chips` is the classic storefront, which keeps its own filter row.
   const headingId = useId();
   if (design.categoryIndexStyle === 'chips' || !categories.length) return null;
+  const offer = shopOffer(design);
   return (
     <section
       className="shop-categories"
@@ -121,12 +139,18 @@ export function CategoryShowcase({
         aria-label="Shop categories"
         tabIndex={0}
       >
-        {categories.map((group) => (
+        {categories.map((group, index) => (
           <CategoryCard
             key={group.key}
             group={group}
             design={design}
             shopSlug={shopSlug}
+            index={index}
+            salePercent={
+              offer && offerCoversCategory(offer, group.key)
+                ? offer.percent
+                : null
+            }
           />
         ))}
       </div>

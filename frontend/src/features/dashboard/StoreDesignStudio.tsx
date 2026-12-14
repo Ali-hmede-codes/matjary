@@ -35,6 +35,7 @@ import {
   catalogLayouts,
   categoryIndexStyleInfo,
   categoryIndexStyles,
+  comboLabelVariants,
   coverShapeChoices,
   designRhythms,
   densityChoices,
@@ -69,6 +70,7 @@ import { Notice, PageTitle, useUnsaved } from '../shared/PanelUI';
 import { SettingsJump, SettingsSection } from '../shared/SettingsSections';
 import { CoverEdge } from '../../components/CoverEdge';
 import { OfferBanner } from '../../components/OfferBanner';
+import { ComboOfferLabel } from '../../components/combo-labels';
 import { catalogGrid } from '../../components/catalog';
 import { useOwner, type OwnerStore } from './OwnerPanel';
 
@@ -990,7 +992,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             step="03"
             icon={BadgePercent}
             title="Shop sale"
-            hint="A percentage off the whole shop or selected categories, shown as a coupon near the top of your shop pages."
+            hint="A percentage off the whole shop or selected categories. Shoppers see a coupon plus a Combo Offer sticker on every discounted category."
           >
             <div className="design-offer">
               <label className="panel-toggle">
@@ -1222,6 +1224,28 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                       />
                     )}
                   </div>
+                  {shopOffer(design) && (
+                    <div
+                      className="design-offer-labels"
+                      style={preview.theme as CSSProperties}
+                    >
+                      <p className="panel-eyebrow">CATEGORY STICKERS</p>
+                      <div className="design-offer-label-row">
+                        {comboLabelVariants.map((variant) => (
+                          <ComboOfferLabel
+                            key={variant}
+                            variant={variant}
+                            percent={design.offerPercent}
+                          />
+                        ))}
+                      </div>
+                      <p className="panel-muted">
+                        Discounted categories wear one of these six Combo Offer
+                        labels. They follow the category order and share the
+                        same sale percentage as the coupon.
+                      </p>
+                    </div>
+                  )}
                   <p className="design-fineprint panel-muted">
                     <BadgePercent size={13} aria-hidden="true" />
                     <span>

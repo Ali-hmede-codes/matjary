@@ -8,6 +8,8 @@ import {
   catalogLayouts,
   categoryIndexStyleInfo,
   categoryIndexStyles,
+  comboLabelAt,
+  comboLabelVariants,
   coverShapeInfo,
   coverShapes,
   defaultDesign,
@@ -18,6 +20,7 @@ import {
   hasSavedDesign,
   normalizeDesign,
   offerHeadline,
+  offerCoversCategory,
   offerNote,
   offerScopeLabel,
   offerValidUntil,
@@ -480,6 +483,32 @@ test('offer copy names the discount and how a shopper gets it', () => {
   assert.deepEqual(designWithPreset('bloom', current).offerTitle, 'Weekend');
   assert.equal(designWithPreset('bloom', current).offerPercent, 20);
   assert.equal(designWithPreset('bloom', current).offerEnabled, true);
+});
+
+test('sale labels cover only the categories in the live sale', () => {
+  const categorySale = {
+    percent: 20,
+    title: '',
+    note: '',
+    scope: 'categories' as const,
+    categoryIds: [categoryA],
+    endsAt: null,
+  };
+  assert.equal(offerCoversCategory(categorySale, categoryA), true);
+  assert.equal(offerCoversCategory(categorySale, categoryB), false);
+  // An uncategorised or unknown row never inherits a category-scoped sale.
+  assert.equal(offerCoversCategory(categorySale, undefined), false);
+  assert.equal(offerCoversCategory(categorySale, 'uncategorized'), false);
+  const wholeShop = { ...categorySale, scope: 'all' as const };
+  assert.equal(offerCoversCategory(wholeShop, undefined), true);
+  assert.equal(offerCoversCategory(wholeShop, categoryB), true);
+  assert.equal(offerCoversCategory(null, categoryA), false);
+
+  // The six label designs rotate in a stable order across category positions.
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(comboLabelAt), comboLabelVariants);
+  assert.equal(comboLabelAt(6), comboLabelAt(0));
+  assert.equal(comboLabelAt(-2), comboLabelAt(0));
+  assert.equal(comboLabelAt(Number.NaN), comboLabelAt(0));
 });
 
 test('pulse pairs the drifting 4:3 wall with a quiet cover', () => {

@@ -199,6 +199,19 @@ export const shopOfferTitleLimit = 48;
 export const shopOfferNoteLimit = 120;
 export const shopOfferCategoryLimit = 200;
 
+// The sticker pack used to mark sale categories. These keys mirror the six
+// Combo Offer label components and cycle in this order through the category
+// directory, so labels stay consistent across the shop page and section pages.
+export const comboLabelVariants = [
+  'blob',
+  'diamond',
+  'stack',
+  'split',
+  'frame',
+  'circle',
+] as const;
+export type ComboLabelVariant = (typeof comboLabelVariants)[number];
+
 export type ShopOfferScope = 'all' | 'categories';
 
 export interface ShopOffer {
@@ -1002,6 +1015,26 @@ export function shopOffer(
     categoryIds,
     endsAt,
   };
+}
+
+/**
+ * True when the live sale discounts a category. A shop-wide sale covers every
+ * category (including uncategorised items); a category sale only covers its
+ * selected ids. Missing ids never widen a category sale.
+ */
+export function offerCoversCategory(
+  offer: ShopOffer | null | undefined,
+  categoryId?: string | null,
+): boolean {
+  if (!offer) return false;
+  if (offer.scope === 'all') return true;
+  return Boolean(categoryId && offer.categoryIds.includes(categoryId));
+}
+
+/** Pick one of the six labels by the category's place in the directory. */
+export function comboLabelAt(index: number): ComboLabelVariant {
+  const position = Number.isInteger(index) && index >= 0 ? index : 0;
+  return comboLabelVariants[position % comboLabelVariants.length]!;
 }
 
 /** The coupon's big title: the owner's line, or the designed default. */

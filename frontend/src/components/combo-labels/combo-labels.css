@@ -1,0 +1,43 @@
+/* The six Combo Offer category stickers.
+   They are reference illustrations rather than theme tokens: the saturated
+   orange/yellow/navy pack must stay recognizable on any shop photo, so the
+   colours are fixed and only the percentage and the parent-supplied width
+   change. A drop shadow (not a border) lifts the white sticker edge off the
+   category picture without painting a rectangle around irregular shapes. */
+.combo-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 5px 8px rgb(12 14 22 / 30%));
+}
+
+.combo-label svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* The artwork's English lettering must stay LTR even on an Arabic shop. */
+  direction: ltr;
+  text-rendering: geometricPrecision;
+}
+
+.combo-label text {
+  font-family:
+    'DM Sans Variable', 'Cairo Variable', 'Arial Black', system-ui, sans-serif;
+  font-weight: 900;
+}
+
+/* The reference tile uses the heaviest display cut for every line, including
+   the stretched percentage digits. The other labels stay at their 900 weight. */
+.combo-label--frame text {
+  font-weight: 1000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combo-label {
+    filter: drop-shadow(0 3px 5px rgb(12 14 22 / 26%));
+  }
+}

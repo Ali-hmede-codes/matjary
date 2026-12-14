@@ -904,6 +904,28 @@
 .design-offer-preview .shop-offer {
   margin: 0;
 }
+.design-offer-labels {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.design-offer-labels .panel-eyebrow {
+  margin: 0;
+}
+.design-offer-labels .panel-muted {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.design-offer-label-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  gap: 8px;
+  align-items: center;
+}
 
 /* ---------- Custom: one layout per real section ---------- */
 .design-custom {

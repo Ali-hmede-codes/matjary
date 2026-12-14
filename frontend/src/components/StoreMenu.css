@@ -149,6 +149,15 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+/* Classic category chips have no cards, so the category's live Combo Offer
+   sticker sits beside the section heading instead. It is pointer-transparent
+   and only as large as a label, leaving the title and count in charge. */
+.combo-label.shop-menu-sale {
+  flex: 0 0 auto;
+  align-self: center;
+  width: clamp(50px, 5.6vw, 64px);
+  margin-inline-start: 2px;
+}
 /* Sections preview ten items; this pill reveals the rest in place. */
 .shop-menu-more {
   display: flex;
@@ -266,6 +275,13 @@
   font-weight: 750;
   letter-spacing: -1.6px;
   line-height: 1.08;
+}
+/* The section page repeats the sticker from the category card so the sale
+   survives the trip from the directory. The coupon above carries the details. */
+.combo-label.shop-detail-sale-label {
+  flex: 0 0 auto;
+  width: clamp(62px, 7vw, 88px);
+  margin-inline-start: 2px;
 }
 /* The category's own picture follows the shopper from its card into the
    section page, so the two screens never feel like different shops. */

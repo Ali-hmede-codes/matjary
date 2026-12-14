@@ -9,7 +9,12 @@ import {
   type Store,
   type StoreCategoryList,
 } from '../lib/api';
-import { resolveCategoryLayout } from '../lib/design.ts';
+import {
+  comboLabelAt,
+  offerCoversCategory,
+  resolveCategoryLayout,
+  shopOffer,
+} from '../lib/design.ts';
 import {
   categorySlug,
   catalogLayout,
@@ -34,6 +39,7 @@ import {
   StoreDetailShell,
 } from './StoreDetail';
 import { StatusBanner } from './Feedback';
+import { ComboOfferLabel } from './combo-labels';
 
 export function StoreCategoryPage({
   shopSlug,
@@ -167,6 +173,7 @@ export function StoreCategoryPage({
     );
 
   const presentation = storePresentation(store);
+  const liveOffer = shopOffer(presentation.design);
   const lbpRate = lbpRateFor(settings.lbpExchangeRate, store);
   // The section page honours the same design and rhythm as the shop page.
   const layout = presentation.design
@@ -230,6 +237,13 @@ export function StoreCategoryPage({
             <span className="shop-count-pill">
               {group.count} {group.count === 1 ? 'item' : 'items'}
             </span>
+            {liveOffer && offerCoversCategory(liveOffer, group.key) && (
+              <ComboOfferLabel
+                variant={comboLabelAt(categoryPosition)}
+                percent={liveOffer.percent}
+                className="shop-detail-sale-label"
+              />
+            )}
           </div>
         </div>
         <button

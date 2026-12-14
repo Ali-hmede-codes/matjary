@@ -2,6 +2,7 @@ import './OfferBanner.css';
 import type { CSSProperties } from 'react';
 import { ShoppingBag, Utensils } from 'lucide-react';
 import {
+  offerCoversCategory,
   offerHeadline,
   offerNote,
   offerScopeLabel,
@@ -50,7 +51,7 @@ export function OfferBanner({
   if (
     offer.scope === 'categories' &&
     categoryId !== undefined &&
-    (!categoryId || !offer.categoryIds.includes(categoryId))
+    !offerCoversCategory(offer, categoryId)
   )
     return null;
 
