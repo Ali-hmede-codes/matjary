@@ -142,6 +142,8 @@ test('store design vocabulary stays aligned across layouts', () => {
   assert.ok(DESIGN_CATALOG_LAYOUT_KEYS.includes('rows'));
   assert.ok(DESIGN_CATALOG_LAYOUT_KEYS.includes('banner'));
   assert.ok(DESIGN_CATALOG_LAYOUT_KEYS.includes('cover'));
+  assert.ok(DESIGN_CATALOG_LAYOUT_KEYS.includes('pop'));
+  assert.ok(DESIGN_CATALOG_LAYOUT_KEYS.includes('stacked'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('poster'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('split'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('compact'));

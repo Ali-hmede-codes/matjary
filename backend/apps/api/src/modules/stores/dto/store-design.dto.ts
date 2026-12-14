@@ -135,6 +135,8 @@ export const DESIGN_CATALOG_LAYOUT_KEYS = [
   'glass',
   'frame',
   'poster',
+  'pop',
+  'stacked',
 ] as const;
 
 // Menu sections repeat one layout, a pair, or a triple, or the owner picks a

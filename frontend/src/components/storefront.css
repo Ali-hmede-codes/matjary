@@ -44,4 +44,6 @@
 @import './catalog/layouts/glass.css';
 @import './catalog/layouts/frame.css';
 @import './catalog/layouts/poster.css';
+@import './catalog/layouts/pop.css';
+@import './catalog/layouts/stacked.css';
 @import './ShopBranches.css';

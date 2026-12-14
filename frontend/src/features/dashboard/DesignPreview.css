@@ -250,6 +250,16 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 10px;
 }
+.design-preview-stage.is-compact .shop-catalog-items.layout-pop {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+.design-preview-stage.is-compact .shop-pop-card {
+  padding: 5px;
+}
+.design-preview-stage.is-compact .shop-pop-copy {
+  padding: 9px 5px 4px;
+}
 .design-preview-stage.is-compact .layout-bento > .shop-tile-card:first-child {
   grid-column: 1 / -1;
 }

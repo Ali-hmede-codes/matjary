@@ -37,6 +37,8 @@ export const catalogLayouts = [
   'glass',
   'frame',
   'poster',
+  'pop',
+  'stacked',
 ] as const;
 export type CatalogLayout = (typeof catalogLayouts)[number];
 
@@ -89,6 +91,8 @@ export const catalogLayoutGroupOf: Record<CatalogLayout, CatalogLayoutGroup> = {
   glass: 'ecommerce',
   frame: 'ecommerce',
   poster: 'ecommerce',
+  pop: 'ecommerce',
+  stacked: 'ecommerce',
 };
 
 export interface CatalogLayoutInfo {
@@ -215,5 +219,15 @@ export const catalogLayoutInfo: Record<CatalogLayout, CatalogLayoutInfo> = {
     label: 'Poster card',
     hint: 'A tall full-bleed photo with the copy and a full-width buy bar.',
     ratio: '3:4',
+  },
+  pop: {
+    label: 'Color pop',
+    hint: 'Bright colour cards with a pale photo window and a dark pill button.',
+    ratio: '1:1',
+  },
+  stacked: {
+    label: 'Stacked card',
+    hint: 'A white photo card layered over two coloured cards.',
+    ratio: '1:1',
   },
 };
