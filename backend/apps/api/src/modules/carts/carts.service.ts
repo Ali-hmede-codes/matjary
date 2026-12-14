@@ -24,7 +24,9 @@ import {
   resolveOptionUnitPriceCents,
   selectedOptionsKey,
   applyShopOfferCents,
-  shopOfferPercent,
+  shopOffer,
+  shopOfferForCategory,
+  type ShopOfferSettings,
   WebsiteSettings,
 } from '@app/database';
 import { AddToCartDto } from './dto/add-to-cart.dto';
@@ -198,7 +200,7 @@ export class CartsService {
 
       // Get store's WhatsApp number from social media links
       const storeWhatsApp = store.socialMediaLinks?.whatsapp ?? null;
-      const offerPercent = shopOfferPercent(store.designSettings);
+      const offer = shopOffer(store.designSettings);
       const cart = await this.findCart(store.id, userId, visitorId);
       // Browsing a cart-enabled shop used to persist an empty cart and
       // refresh its expiry for every visitor. Answer the compatible empty
@@ -221,7 +223,8 @@ export class CartsService {
         store.name,
         storeWhatsApp,
         items,
-        offerPercent,
+        offer,
+        await this.offerCategories(items, offer),
       );
     } catch (error) {
       if (error instanceof NotFoundException) {
@@ -607,19 +610,32 @@ export class CartsService {
         );
       }
 
-      // Calculate totals. The shop-wide offer is applied to each line before
-      // the lines are added up, exactly as the cart response does, so the
-      // shopper's cart and the owner's WhatsApp message always agree.
-      const offerPercent = shopOfferPercent(store.designSettings);
+      // Calculate totals. The sale is applied to each eligible line before the
+      // lines are added up, exactly as the cart response does, so the shopper's
+      // cart and the owner's WhatsApp message always agree. A category-scoped
+      // sale uses the product's current category, never a stale cart guess.
+      const offer = shopOffer(store.designSettings);
+      const productOfferPercents = new Map<string, number>();
+      for (const product of visibleProducts) {
+        productOfferPercents.set(
+          product.id,
+          shopOfferForCategory(offer, product.categoryId),
+        );
+      }
       let baseSubtotal = BigInt(0);
       let subtotal = BigInt(0);
       for (const item of items) {
         baseSubtotal += BigInt(item.unitPriceCents) * BigInt(item.quantity);
         subtotal +=
-          BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
-          BigInt(item.quantity);
+          BigInt(
+            applyShopOfferCents(
+              item.unitPriceCents,
+              productOfferPercents.get(item.productId) ?? 0,
+            ),
+          ) * BigInt(item.quantity);
       }
       const discountCents = (baseSubtotal - subtotal).toString();
+      const offerPercent = offer?.percent ?? 0;
 
       const totalCents = subtotal.toString();
       const currency = cart.currency;
@@ -647,6 +663,7 @@ export class CartsService {
         branch,
         offerPercent,
         discountCents,
+        productOfferPercents,
       );
 
       // Generate WhatsApp URL
@@ -680,6 +697,23 @@ export class CartsService {
       }
       this.sanitize(error);
     }
+  }
+
+  /**
+   * Current product categories for a cart read. Only a category-scoped sale
+   * needs them, so a shop-wide sale or a disabled sale does no extra query.
+   */
+  private async offerCategories(
+    items: CartItem[],
+    offer: ShopOfferSettings | null,
+  ): Promise<Map<string, string | null>> {
+    if (offer?.scope !== 'categories' || !items.length) return new Map();
+    const ids = [...new Set(items.map((item) => item.productId))];
+    const products = await this.products.find({
+      where: { id: In(ids) },
+      select: { id: true, categoryId: true },
+    });
+    return new Map(products.map((product) => [product.id, product.categoryId]));
   }
 
   /**
@@ -726,6 +760,7 @@ export class CartsService {
     branch: StoreBranch | null,
     offerPercent: number,
     discountCents: string,
+    productOfferPercents: ReadonlyMap<string, number> = new Map(),
   ): string {
     const lines: string[] = [];
     lines.push(`*New Order from ${storeName}*`);
@@ -750,8 +785,9 @@ export class CartsService {
 
     lines.push('*Items:*');
     for (const item of items) {
+      const linePercent = productOfferPercents.get(item.productId) ?? 0;
       const lineTotal =
-        BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
+        BigInt(applyShopOfferCents(item.unitPriceCents, linePercent)) *
         BigInt(item.quantity);
       const formattedLineTotal = formatCurrency(lineTotal.toString(), currency);
       const secondaryLine =
@@ -774,7 +810,7 @@ export class CartsService {
           const price =
             option.priceCents && option.priceCents !== '0'
               ? ` (${option.multiple ? '+' : ''}${formatCurrency(
-                  applyShopOfferCents(option.priceCents, offerPercent),
+                  applyShopOfferCents(option.priceCents, linePercent),
                   currency,
                 )})`
               : '';
@@ -794,7 +830,7 @@ export class CartsService {
     lines.push('');
     if (offerPercent > 0 && discountCents !== '0') {
       lines.push(
-        `*Shop offer (${offerPercent}%):* -${formatCurrency(discountCents, currency)}`,
+        `*Shop sale (${offerPercent}%):* -${formatCurrency(discountCents, currency)}`,
       );
     }
     lines.push(

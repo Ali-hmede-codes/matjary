@@ -183,6 +183,9 @@ export function StoreCategoryPage({
       products={items}
       notice={share.notice}
       lbpRate={lbpRate}
+      offerCategoryId={
+        group ? (group.key === 'uncategorized' ? null : group.key) : undefined
+      }
     >
       <nav className="shop-crumbs" aria-label="Breadcrumb">
         <a className="notranslate" href={storePath(shopSlug)}>

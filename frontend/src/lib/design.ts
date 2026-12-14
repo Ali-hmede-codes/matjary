@@ -186,22 +186,29 @@ export interface DesignCategoryLayout {
 }
 
 // ---------------------------------------------------------------------------
-// Shop-wide offer
+// Shop sale
 // ---------------------------------------------------------------------------
-// One percentage for the whole shop. The storefront paints it as a ticket-like
-// banner and, when the shop has a cart, the cart API applies it to every line
-// total. The offer is stored inside the design JSON so a shop page and its
-// cart read the same value without another request.
+// One percentage for the whole shop or selected categories. The storefront
+// paints it as a coupon ticket and, when the shop has a cart, the cart API
+// applies it only to the eligible lines. The sale is stored inside the design
+// JSON so a shop page and its cart read the same value without another request.
 export const shopOfferMinPercent = 1;
 export const shopOfferMaxPercent = 90;
 export const shopOfferDefaultPercent = 10;
 export const shopOfferTitleLimit = 48;
 export const shopOfferNoteLimit = 120;
+export const shopOfferCategoryLimit = 200;
+
+export type ShopOfferScope = 'all' | 'categories';
 
 export interface ShopOffer {
   percent: number;
   title: string;
   note: string;
+  scope: ShopOfferScope;
+  categoryIds: string[];
+  /** Calendar day (YYYY-MM-DD) the sale ends, or null for an open-ended sale. */
+  endsAt: string | null;
 }
 
 /** Raw JSON as returned by the API; every field is untrusted. */
@@ -228,6 +235,9 @@ export interface DesignSettingsInput {
   offerPercent?: number | null;
   offerTitle?: string | null;
   offerNote?: string | null;
+  offerScope?: string | null;
+  offerCategoryIds?: string[] | null;
+  offerEndsAt?: string | null;
   showProductImages?: boolean | null;
   showProductDescriptions?: boolean | null;
 }
@@ -255,6 +265,9 @@ export interface StoreDesign {
   offerPercent: number;
   offerTitle: string;
   offerNote: string;
+  offerScope: ShopOfferScope;
+  offerCategoryIds: string[];
+  offerEndsAt: string;
   showProductImages: boolean;
   showProductDescriptions: boolean;
 }
@@ -771,6 +784,9 @@ export const defaultDesign: StoreDesign = {
   offerPercent: shopOfferDefaultPercent,
   offerTitle: '',
   offerNote: '',
+  offerScope: 'all',
+  offerCategoryIds: [],
+  offerEndsAt: '',
   showProductImages: true,
   showProductDescriptions: true,
 };
@@ -872,6 +888,30 @@ function offerText(value: unknown, limit: number): string {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
 }
 
+function normalizedOfferEndsAt(value: unknown): string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value))
+    return '';
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+    ? value
+    : '';
+}
+
+function offerCategorySelection(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string' || !uuidPattern.test(entry)) continue;
+    if (seen.has(entry)) continue;
+    seen.add(entry);
+    ids.push(entry);
+    if (ids.length >= shopOfferCategoryLimit) break;
+  }
+  return ids;
+}
+
 /**
  * Turn whatever is stored in the JSON column into a complete design. Older
  * shops with no settings get the legacy storefront (callers check for null
@@ -923,33 +963,50 @@ export function normalizeDesign(
     offerPercent: normalizedOfferPercent(raw.offerPercent),
     offerTitle: offerText(raw.offerTitle, shopOfferTitleLimit),
     offerNote: offerText(raw.offerNote, shopOfferNoteLimit),
+    offerScope: raw.offerScope === 'categories' ? 'categories' : 'all',
+    offerCategoryIds: offerCategorySelection(raw.offerCategoryIds),
+    offerEndsAt: normalizedOfferEndsAt(raw.offerEndsAt),
     showProductImages: raw.showProductImages !== false,
     showProductDescriptions: raw.showProductDescriptions !== false,
   };
 }
 
 /**
- * The live shop offer, or null when the owner has not enabled one. Callers
- * paint the banner and the cart note from this one shape, so the percent a
- * shopper reads is always the percent the cart charges.
+ * The live shop sale, or null when the owner has not enabled one (or the sale
+ * has ended / a category sale has no categories). Callers paint the coupon and
+ * the cart note from this one shape, so the percent a shopper reads is always
+ * the percent the cart is allowed to charge.
  */
 export function shopOffer(
   design: StoreDesign | null | undefined,
+  now: Date = new Date(),
 ): ShopOffer | null {
   if (!design?.offerEnabled) return null;
+  const percent = normalizedOfferPercent(design.offerPercent);
+  const scope: ShopOfferScope =
+    design.offerScope === 'categories' ? 'categories' : 'all';
+  const endsAt = normalizedOfferEndsAt(design.offerEndsAt) || null;
+  // A date-only end is inclusive, matching the backend and the "valid until"
+  // line on the coupon.
+  if (endsAt && endsAt < now.toISOString().slice(0, 10)) return null;
+  const categoryIds =
+    scope === 'categories'
+      ? offerCategorySelection(design.offerCategoryIds)
+      : [];
+  if (scope === 'categories' && categoryIds.length === 0) return null;
   return {
-    percent: normalizedOfferPercent(design.offerPercent),
+    percent,
     title: design.offerTitle,
     note: design.offerNote,
+    scope,
+    categoryIds,
+    endsAt,
   };
 }
 
-/** The banner headline: the owner's line, or a clear default for the shop type. */
-export function offerHeadline(offer: ShopOffer, restaurant: boolean): string {
-  if (offer.title) return offer.title;
-  return restaurant
-    ? `${offer.percent}% off your order`
-    : `${offer.percent}% off everything`;
+/** The coupon's big title: the owner's line, or the designed default. */
+export function offerHeadline(offer: ShopOffer): string {
+  return offer.title || 'Discount coupon';
 }
 
 /**
@@ -961,7 +1018,31 @@ export function offerNote(offer: ShopOffer, cartEnabled: boolean): string {
   if (offer.note) return offer.note;
   return cartEnabled
     ? 'The discount is applied automatically in your cart.'
-    : 'Mention this offer when you place your order.';
+    : 'Mention this sale when you place your order.';
+}
+
+/** "July 24th" for the coupon's validity line, or '' for an open-ended sale. */
+export function offerValidUntil(offer: ShopOffer): string {
+  if (!offer.endsAt) return '';
+  const [year, month, day] = offer.endsAt.split('-').map(Number);
+  if (!year || !month || !day) return '';
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (Number.isNaN(date.getTime())) return '';
+  const monthName = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+  const suffix =
+    day % 100 >= 11 && day % 100 <= 13
+      ? 'th'
+      : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[day % 10] ??
+        'th');
+  return `${monthName} ${day}${suffix}`;
+}
+
+/** "All items" or "Selected categories" for the coupon's scope line. */
+export function offerScopeLabel(offer: ShopOffer): string {
+  return offer.scope === 'categories' ? 'Selected categories' : 'All items';
 }
 
 export function designPreset(id: DesignTemplate): DesignPreset {
@@ -1006,6 +1087,10 @@ export function designWithPreset(
     offerPercent: current?.offerPercent ?? defaultDesign.offerPercent,
     offerTitle: current?.offerTitle ?? defaultDesign.offerTitle,
     offerNote: current?.offerNote ?? defaultDesign.offerNote,
+    offerScope: current?.offerScope ?? defaultDesign.offerScope,
+    offerCategoryIds:
+      current?.offerCategoryIds ?? defaultDesign.offerCategoryIds,
+    offerEndsAt: current?.offerEndsAt ?? defaultDesign.offerEndsAt,
     showProductImages: current?.showProductImages ?? true,
     showProductDescriptions: current?.showProductDescriptions ?? true,
   };

@@ -74,9 +74,9 @@ export function ShopCart({
   const orderWhatsApp = branches.length
     ? selectedBranchWhatsApp || cart?.storeWhatsApp
     : cart?.storeWhatsApp;
-  // The API already discounted every line; these two fields exist so the cart
-  // can name the saving instead of showing a total that silently disagrees
-  // with the prices on the shop page.
+  // The API already discounted every eligible line; these two fields exist so
+  // the cart can name the saving instead of showing a total that silently
+  // disagrees with the prices on the shop page.
   const offerPercent = cart?.offerPercent ?? 0;
   const discountCents = cart?.discountCents ?? '0';
   const offerDiscount =
@@ -183,7 +183,7 @@ export function ShopCart({
                 checkout.discountCents &&
                 checkout.discountCents !== '0' && (
                   <p className="shop-cart-offer-applied">
-                    Shop offer · {checkout.offerPercent}% off saved{' '}
+                    Shop sale · {checkout.offerPercent}% off saved{' '}
                     {formatProductPrice(
                       checkout.discountCents,
                       checkout.currency,
@@ -550,7 +550,7 @@ export function ShopCart({
           <footer className="shop-cart-footer">
             {hasOffer && (
               <div className="shop-cart-offer-row">
-                <span>Shop offer · {offerPercent}% off</span>
+                <span>Shop sale · {offerPercent}% off</span>
                 <strong>
                   −{formatProductPrice(offerDiscount, cart.currency)}
                 </strong>

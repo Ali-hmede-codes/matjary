@@ -9,11 +9,13 @@ import {
   IsUUID,
   Max,
   MaxLength,
+  Matches,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
+  SHOP_OFFER_CATEGORY_LIMIT,
   SHOP_OFFER_MAX_PERCENT,
   SHOP_OFFER_MIN_PERCENT,
   SHOP_OFFER_NOTE_MAX_LENGTH,
@@ -250,6 +252,26 @@ export class StoreDesignSettingsDto implements DesignSettings {
   @IsString()
   @MaxLength(SHOP_OFFER_NOTE_MAX_LENGTH)
   offerNote?: string;
+
+  @IsOptional()
+  @IsIn(['all', 'categories'])
+  offerScope?: 'all' | 'categories';
+
+  // The service also checks that these are the owner's live categories and
+  // drops unknown/duplicate ids before saving.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(SHOP_OFFER_CATEGORY_LIMIT)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  offerCategoryIds?: string[];
+
+  // Calendar day (YYYY-MM-DD); the studio omits an empty date rather than
+  // sending an empty string.
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/u)
+  offerEndsAt?: string;
 
   // Sparse per-section overrides. Bounded so one owner cannot store an
   // unbounded JSON document in the store row.

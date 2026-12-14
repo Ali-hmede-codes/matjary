@@ -54,6 +54,9 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
       offerPercent: 10,
       offerTitle: '10% off everything',
       offerNote: 'Applied automatically in your cart.',
+      offerScope: 'categories',
+      offerCategoryIds: [categoryA, categoryB],
+      offerEndsAt: '2026-07-24',
       categoryLayouts: [{ categoryId: categoryA, layout: 'menu' }],
     }).length,
     0,
@@ -93,6 +96,12 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
     { offerPercent: '10' },
     { offerTitle: 'x'.repeat(49) },
     { offerNote: 'x'.repeat(121) },
+    { offerScope: 'selected' },
+    { offerScope: '' },
+    { offerCategoryIds: ['x'.repeat(65)] },
+    { offerCategoryIds: Array.from({ length: 201 }, () => categoryA) },
+    { offerEndsAt: 'July 24' },
+    { offerEndsAt: '' },
     { unexpectedKnob: true },
   ])
     assert.ok(designErrors(value).length > 0, JSON.stringify(value));
@@ -156,6 +165,9 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
       offerPercent: 15,
       offerTitle: '  Weekend treat  ',
       offerNote: '  Ten percent off, this week only.  ',
+      offerScope: 'categories',
+      offerCategoryIds: [categoryA, categoryB],
+      offerEndsAt: '2026-07-24',
       categoryLayouts: [
         { categoryId: categoryA, layout: 'menu' },
         { categoryId: categoryA, layout: 'cards' },
@@ -184,6 +196,9 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
     offerPercent: 15,
     offerTitle: 'Weekend treat',
     offerNote: 'Ten percent off, this week only.',
+    offerScope: 'categories',
+    offerCategoryIds: [categoryA, categoryB],
+    offerEndsAt: '2026-07-24',
     categoryLayouts: [
       { categoryId: categoryA, layout: 'menu' },
       { categoryId: categoryB, layout: 'gallery' },
@@ -208,6 +223,34 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
   assert.equal(storedDesignSettings(undefined, null), null);
   // An empty object is a valid reset, not a null save.
   assert.deepEqual(storedDesignSettings({}, []), {});
+  // A category sale keeps only the owner's live categories, and a real
+  // calendar day; a malformed one is dropped rather than silently applied.
+  assert.deepEqual(
+    storedDesignSettings(
+      {
+        offerEnabled: true,
+        offerPercent: 20,
+        offerScope: 'categories',
+        offerCategoryIds: [categoryB, categoryA, categoryB, 'deleted'],
+        offerEndsAt: '2026-07-24',
+      },
+      [categoryA, categoryB],
+    ),
+    {
+      offerEnabled: true,
+      offerPercent: 20,
+      offerScope: 'categories',
+      offerCategoryIds: [categoryB, categoryA],
+      offerEndsAt: '2026-07-24',
+    },
+  );
+  assert.deepEqual(
+    storedDesignSettings(
+      { offerEndsAt: '2026-02-30', offerScope: 'elsewhere' } as never,
+      [],
+    ),
+    {},
+  );
   // Categories are only pruned when the caller supplied the live id list.
   assert.deepEqual(
     storedDesignSettings(

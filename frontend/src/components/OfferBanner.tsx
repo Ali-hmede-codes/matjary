@@ -1,60 +1,108 @@
 import './OfferBanner.css';
 import type { CSSProperties } from 'react';
+import { ShoppingBag, Utensils } from 'lucide-react';
 import {
   offerHeadline,
   offerNote,
+  offerScopeLabel,
+  offerValidUntil,
   shopOffer,
   type StoreDesign,
 } from '../lib/design.ts';
+import { ShopImage } from './catalog';
 
 /**
- * The shop-wide offer ticket.
+ * The shop sale coupon.
  *
- * It paints from the same design tokens as the rest of the storefront, so the
- * palette, display type, corner shape and spacing all follow the owner's shop
- * design instead of a fixed campaign graphic. The cart applies the percentage
- * when the shop has one; a shop without a cart states that shoppers should
- * mention the offer instead.
+ * The layout follows the owner's reference ticket: a cream paper body with
+ * the shop name, a big "Discount coupon" title, the scope and validity line,
+ * plus a coloured stub on the right carrying the voucher percentage. The shop
+ * logo (or its monogram) sits between the copy and the stub like the artwork
+ * on the reference. Everything is painted from the storefront design tokens
+ * and inherits the palette, type and corner shape instead of a fixed graphic.
  *
- * The motion is deliberately one quiet gesture: the ticket rises in once and a
- * slow light band crosses it every few seconds. `prefers-reduced-motion` turns
- * both off.
+ * When the sale is scoped to categories, a product/category page passes its
+ * own category id and the coupon disappears when that page is not in the sale.
  */
 export function OfferBanner({
   design,
   restaurant,
   cartEnabled,
+  shopName,
+  shopSlug,
+  logoKey,
+  categoryId,
   style,
 }: {
   design: StoreDesign | null | undefined;
   restaurant: boolean;
   cartEnabled: boolean;
+  shopName: string;
+  shopSlug: string;
+  logoKey?: string | null;
+  /** Undefined on the shop page; null when the page has no category. */
+  categoryId?: string | null;
   /** Studio previews supply the shop theme tokens; a real shop inherits them. */
   style?: CSSProperties;
 }) {
   const offer = shopOffer(design);
   if (!offer) return null;
+  if (
+    offer.scope === 'categories' &&
+    categoryId !== undefined &&
+    (!categoryId || !offer.categoryIds.includes(categoryId))
+  )
+    return null;
+
+  const validUntil = offerValidUntil(offer);
+  const BrandIcon = restaurant ? Utensils : ShoppingBag;
+
   return (
     <aside
-      className="shop-offer"
-      aria-label={`Shop offer: ${offer.percent}% off`}
+      className="shop-offer shop-coupon"
+      aria-label={`Shop sale: ${offer.percent}% off`}
       style={style}
     >
-      <span className="shop-offer-badge" aria-hidden="true">
-        <span className="shop-offer-badge-value">
+      <div className="shop-coupon-main">
+        <p className="shop-coupon-brand">
+          <span className="shop-coupon-brand-mark" aria-hidden="true">
+            <BrandIcon size={13} />
+          </span>
+          <span className="shop-coupon-brand-name notranslate" dir="auto">
+            {shopName}
+          </span>
+        </p>
+        <div className="shop-coupon-content">
+          <div className="shop-coupon-copy">
+            <p className="shop-coupon-title" dir="auto">
+              {offerHeadline(offer)}
+            </p>
+            <p className="shop-coupon-meta">
+              <span>{offerScopeLabel(offer)}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {validUntil ? `Valid until ${validUntil}` : 'Limited time'}
+              </span>
+            </p>
+            <p className="shop-coupon-note" dir="auto">
+              {offerNote(offer, cartEnabled)}
+            </p>
+          </div>
+          <span className="shop-coupon-art" aria-hidden="true">
+            <ShopImage value={logoKey} alt="" fallbackName={shopName} />
+          </span>
+        </div>
+      </div>
+      <div className="shop-coupon-stub">
+        <span className="shop-coupon-voucher">Voucher</span>
+        <span className="shop-coupon-value">
           <strong>{offer.percent}</strong>
           <b>%</b>
         </span>
-        <small>off</small>
-      </span>
-      <div className="shop-offer-copy">
-        <p className="shop-offer-eyebrow">Shop-wide offer</p>
-        <p className="shop-offer-title" dir="auto">
-          {offerHeadline(offer, restaurant)}
-        </p>
-        <p className="shop-offer-note" dir="auto">
-          {offerNote(offer, cartEnabled)}
-        </p>
+        <span className="shop-coupon-discount">Discount</span>
+        <span className="shop-coupon-handle notranslate" dir="ltr">
+          @{shopSlug}
+        </span>
       </div>
     </aside>
   );

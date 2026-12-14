@@ -207,7 +207,7 @@
   justify-content: space-between;
   gap: 16px;
 }
-/* The shop-wide offer is shown as its own saving, so the discounted total
+/* The shop sale is shown as its own saving, so the discounted total
    never looks like a price the shop page did not quote. */
 .shop-cart-offer-row {
   display: flex;

@@ -248,6 +248,7 @@ export function StoreProductPage({
       products={[product]}
       notice={share.notice}
       lbpRate={lbpRate}
+      offerCategoryId={product.categoryId ?? null}
     >
       <nav className="shop-crumbs" aria-label="Breadcrumb">
         <a className="notranslate" href={storePath(shopSlug)}>

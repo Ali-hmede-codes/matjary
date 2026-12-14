@@ -50,6 +50,7 @@ import {
   rhythmInfo,
   rhythmSummary,
   shapeChoices,
+  shopOffer,
   shopOfferMaxPercent,
   shopOfferMinPercent,
   shopOfferNoteLimit,
@@ -427,9 +428,9 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     String(design.offerPercent),
   );
   const custom = design.rhythm === 'custom';
-  // Only a custom design needs the section list. Opening the studio (or using
-  // a repeating rhythm) never spends a request on it; once loaded, the shared
-  // category cache serves every other dashboard screen too.
+  // Custom sections and a category-scoped sale both need the live category
+  // list. It is cached under the same key, so opening the studio never spends
+  // more than one request.
   const categoryQuery = useQuery({
     queryKey: ['categories', store.slug, 'my'],
     queryFn: ({ signal }) =>
@@ -437,7 +438,8 @@ function DesignStudio({ store }: { store: OwnerStore }) {
         `stores/${encodeURIComponent(store.slug)}/categories/my`,
         signal,
       ),
-    enabled: custom,
+    enabled:
+      custom || (design.offerEnabled && design.offerScope === 'categories'),
   });
   const categories = categoryQuery.data?.items;
   const categoryList = categories ?? EMPTY_CATEGORIES;
@@ -484,11 +486,11 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     percent: design.offerPercent,
     title: '',
     note: '',
+    scope: design.offerScope,
+    categoryIds: design.offerCategoryIds,
+    endsAt: design.offerEndsAt || null,
   };
-  const headlinePlaceholder = offerHeadline(
-    offerPlaceholder,
-    preview.restaurant,
-  );
+  const headlinePlaceholder = offerHeadline(offerPlaceholder);
   const notePlaceholder = offerNote(offerPlaceholder, cartEnabled);
   const typography = typographyChoices();
   const palettes = paletteChoices();
@@ -502,6 +504,16 @@ function DesignStudio({ store }: { store: OwnerStore }) {
 
   const update = (patch: Partial<StoreDesign>) =>
     setDesign((current) => ({ ...current, ...patch }));
+
+  function toggleOfferCategory(categoryId: string) {
+    setDesign((current) => ({
+      ...current,
+      offerScope: 'categories',
+      offerCategoryIds: current.offerCategoryIds.includes(categoryId)
+        ? current.offerCategoryIds.filter((id) => id !== categoryId)
+        : [...current.offerCategoryIds, categoryId],
+    }));
+  }
 
   /**
    * Choosing a rhythm is a decision for every section. A repeating rhythm or a
@@ -593,14 +605,29 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       const liveIds = categories
         ? new Set(categories.map((category) => category.id))
         : null;
-      const payload: StoreDesign = liveIds
-        ? {
-            ...design,
-            categoryLayouts: design.categoryLayouts.filter((entry) =>
+      const offerCategoryIds = liveIds
+        ? design.offerCategoryIds.filter((id) => liveIds.has(id))
+        : design.offerCategoryIds;
+      if (
+        design.offerEnabled &&
+        design.offerScope === 'categories' &&
+        offerCategoryIds.length === 0
+      ) {
+        setError('Choose at least one category for the sale.');
+        return;
+      }
+      const payload = {
+        ...design,
+        categoryLayouts: liveIds
+          ? design.categoryLayouts.filter((entry) =>
               liveIds.has(entry.categoryId),
-            ),
-          }
-        : design;
+            )
+          : design.categoryLayouts,
+        offerCategoryIds,
+        // An empty date input means "no end date"; omit it rather than sending
+        // an invalid empty calendar day.
+        offerEndsAt: design.offerEndsAt || undefined,
+      };
       const updated = await mutate<OwnerStore>(
         `stores/${encodeURIComponent(store.slug)}`,
         { designSettings: payload },
@@ -652,7 +679,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       <PageTitle
         eyebrow="SHOP DESIGN"
         title="Choose your layouts."
-        description="Fine-tune the posts, sections, offer, colors and type of your shop."
+        description="Fine-tune the posts, sections, sale, colors and type of your shop."
         action={
           <div className="design-head-actions">
             <button
@@ -688,7 +715,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             items={[
               { id: 'design-posts', label: 'Post layout', icon: LayoutGrid },
               { id: 'design-sections', label: 'Sections', icon: Layers },
-              { id: 'design-offer', label: 'Offer', icon: BadgePercent },
+              { id: 'design-offer', label: 'Sale', icon: BadgePercent },
               {
                 id: 'design-categories',
                 label: 'Category cards',
@@ -962,8 +989,8 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             id="design-offer"
             step="03"
             icon={BadgePercent}
-            title="Shop offer"
-            hint="A shop-wide percentage off, shown at the top of every shop page."
+            title="Shop sale"
+            hint="A percentage off the whole shop or selected categories, shown as a coupon near the top of your shop pages."
           >
             <div className="design-offer">
               <label className="panel-toggle">
@@ -974,10 +1001,103 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     update({ offerEnabled: event.target.checked })
                   }
                 />
-                Run a shop-wide offer
+                Run a sale
               </label>
               {design.offerEnabled && (
                 <>
+                  <fieldset className="design-offer-scope">
+                    <legend>Sale applies to</legend>
+                    <div className="design-offer-scope-options">
+                      <label
+                        className={`design-offer-scope-option ${
+                          design.offerScope === 'all' ? 'is-selected' : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="offer-scope"
+                          checked={design.offerScope === 'all'}
+                          onChange={() => update({ offerScope: 'all' })}
+                        />
+                        <span>
+                          <strong>All shop</strong>
+                          <small>Every item is discounted.</small>
+                        </span>
+                      </label>
+                      <label
+                        className={`design-offer-scope-option ${
+                          design.offerScope === 'categories'
+                            ? 'is-selected'
+                            : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="offer-scope"
+                          checked={design.offerScope === 'categories'}
+                          onChange={() => update({ offerScope: 'categories' })}
+                        />
+                        <span>
+                          <strong>Selected categories</strong>
+                          <small>Only items in the chosen sections.</small>
+                        </span>
+                      </label>
+                    </div>
+                  </fieldset>
+                  {design.offerScope === 'categories' && (
+                    <fieldset className="design-offer-categories">
+                      <legend>
+                        Categories{' '}
+                        <small>{design.offerCategoryIds.length} selected</small>
+                      </legend>
+                      {categoryQuery.isLoading ? (
+                        <p className="panel-muted">Loading categories…</p>
+                      ) : categoryQuery.isError ? (
+                        <p className="panel-muted">
+                          Categories couldn’t load.{' '}
+                          <button
+                            type="button"
+                            className="design-offer-link"
+                            onClick={() => void categoryQuery.refetch()}
+                          >
+                            Try again
+                          </button>
+                        </p>
+                      ) : categoryList.length === 0 ? (
+                        <p className="panel-muted">
+                          No categories yet. Create a category first, or run the
+                          sale on the whole shop.
+                        </p>
+                      ) : (
+                        <div className="design-offer-category-list">
+                          {categoryList.map((category) => (
+                            <label
+                              key={category.id}
+                              className="design-offer-category"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={design.offerCategoryIds.includes(
+                                  category.id,
+                                )}
+                                onChange={() =>
+                                  toggleOfferCategory(category.id)
+                                }
+                              />
+                              <span className="notranslate" dir="auto">
+                                {category.name}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {design.offerCategoryIds.length === 0 && (
+                        <p className="design-offer-hint">
+                          Choose at least one category for this sale.
+                        </p>
+                      )}
+                    </fieldset>
+                  )}
                   <div className="design-offer-grid">
                     <label className="design-offer-field design-offer-percent">
                       <span>Discount</span>
@@ -989,7 +1109,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                           max={shopOfferMaxPercent}
                           step={1}
                           value={offerPercentText}
-                          aria-label="Offer percentage"
+                          aria-label="Sale percentage"
                           onChange={(event) => {
                             const value = event.target.value;
                             setOfferPercentText(value);
@@ -1011,7 +1131,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     <div
                       className="design-offer-presets"
                       role="group"
-                      aria-label="Offer presets"
+                      aria-label="Sale presets"
                     >
                       {[10, 15, 20, 25, 30].map((percent) => (
                         <button
@@ -1032,7 +1152,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     </div>
                     <label className="design-offer-field design-offer-wide">
                       <span>
-                        Headline <small>optional</small>
+                        Coupon title <small>optional</small>
                       </span>
                       <input
                         type="text"
@@ -1058,24 +1178,58 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                         }
                       />
                     </label>
+                    <label className="design-offer-field">
+                      <span>
+                        Ends <small>optional</small>
+                      </span>
+                      <input
+                        type="date"
+                        value={design.offerEndsAt}
+                        aria-label="Sale end date"
+                        onChange={(event) =>
+                          update({ offerEndsAt: event.target.value })
+                        }
+                      />
+                    </label>
+                    <p className="design-offer-date-hint panel-muted">
+                      Leave the date empty to keep the sale running. Otherwise
+                      the coupon and the cart discount stop after that day.
+                    </p>
                   </div>
                   <div
                     className="design-offer-preview"
                     style={preview.theme as CSSProperties}
                   >
-                    <p className="panel-eyebrow">OFFER PREVIEW</p>
-                    <OfferBanner
-                      design={design}
-                      restaurant={preview.restaurant}
-                      cartEnabled={cartEnabled}
-                    />
+                    <p className="panel-eyebrow">SALE COUPON PREVIEW</p>
+                    {design.offerScope === 'categories' &&
+                    design.offerCategoryIds.length === 0 ? (
+                      <p className="panel-muted">
+                        Choose at least one category to preview the coupon.
+                      </p>
+                    ) : !shopOffer(design) ? (
+                      <p className="panel-muted">
+                        This sale has ended. Choose a later end date or clear it
+                        to preview the coupon.
+                      </p>
+                    ) : (
+                      <OfferBanner
+                        design={design}
+                        restaurant={preview.restaurant}
+                        cartEnabled={cartEnabled}
+                        shopName={store.name}
+                        shopSlug={store.slug}
+                        logoKey={store.logoKey}
+                      />
+                    )}
                   </div>
                   <p className="design-fineprint panel-muted">
                     <BadgePercent size={13} aria-hidden="true" />
                     <span>
                       {cartEnabled
-                        ? 'The banner appears on every shop page, and the percentage is deducted from each cart line and the WhatsApp order total.'
-                        : 'Your cart is turned off, so the banner asks shoppers to mention the offer when they order. Turn the cart on to deduct it automatically.'}
+                        ? design.offerScope === 'categories'
+                          ? 'The coupon appears on shop pages. Only items in the selected categories are discounted in the cart and the WhatsApp order; other items keep their price.'
+                          : 'The coupon appears on shop pages, and the percentage is deducted from every cart line and the WhatsApp order total.'
+                        : 'Your cart is turned off, so the coupon asks shoppers to mention the sale when they order. Turn the cart on to deduct it automatically.'}
                     </span>
                   </p>
                 </>

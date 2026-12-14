@@ -174,10 +174,18 @@ export interface DesignSettings {
   // Shop-wide promotion. The banner is public storefront content; when the
   // shop has a cart the same percentage is applied to cart totals and the
   // owner's WhatsApp order message. Stored product prices never change.
+  // A sale is a whole-percent discount on the whole shop or on selected
+  // categories. `offerCategoryIds` points at rows in store_categories, and the
+  // optional end date is a calendar day (YYYY-MM-DD); after that day the sale
+  // stops applying in the cart and disappears from the storefront. Stored
+  // product prices never change.
   offerEnabled?: boolean;
   offerPercent?: number;
   offerTitle?: string;
   offerNote?: string;
+  offerScope?: 'all' | 'categories';
+  offerCategoryIds?: string[];
+  offerEndsAt?: string;
 
   // Legacy fields kept for rows saved by older builds; new writes use the
   // studio keys above.

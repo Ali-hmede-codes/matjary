@@ -25,7 +25,7 @@ export interface ShopCart {
   currency: string;
   items: CartItem[];
   subtotalCents: string;
-  // Whole-percent shop offer applied to every line; 0 when the shop has none.
+  // Whole-percent shop sale applied to eligible lines; 0 when none is live.
   offerPercent?: number;
   // Money that offer saved, in cents. The subtotal above is already reduced.
   discountCents?: string;
@@ -44,7 +44,7 @@ export interface CartCheckout {
   message: string;
   totalCents: string;
   currency: string;
-  // The shop offer that shaped this total, when there was one.
+  // The shop sale that shaped this total, when there was one.
   offerPercent?: number;
   discountCents?: string;
   // The total in the other currency when the shop shows a converted price;

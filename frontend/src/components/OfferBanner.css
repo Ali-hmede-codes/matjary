@@ -1,141 +1,203 @@
-/* Shop-wide offer ticket.
-   No shadows, glows or icons: the block is built from the storefront design
-   tokens (palette, display type, corners, spacing), so it belongs to a menu, a
-   boutique or a night-themed shop alike. The animation is one quiet gesture:
-   the ticket rises in once and a slow light band crosses it every few seconds. */
-.shop-offer {
-  position: relative;
-  isolation: isolate;
+/* Shop sale coupon.
+   The structure follows the reference ticket: a paper body with the shop
+   name, the offer title, scope and validity, then a coloured voucher stub with
+   the percentage. The shop logo (or monogram) sits between the copy and the
+   stub like the illustration on the reference, and every colour/type/corner
+   comes from the storefront design tokens so the coupon belongs to the shop. */
+.shop-coupon {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(16px, 3vw, 28px);
+  grid-template-columns: minmax(0, 1fr) clamp(108px, 23%, 166px);
   overflow: hidden;
   margin: 0 0 var(--shop-section-gap, 32px);
-  padding: clamp(16px, 2.6vw, 26px);
   border: 1px solid
-    color-mix(in srgb, var(--brand-primary, #254e40) 22%, transparent);
-  border-inline-start: 4px solid var(--brand-primary, #254e40);
+    color-mix(in srgb, var(--brand-ink, #211f1a) 15%, transparent);
   border-radius: var(--shop-radius, 20px);
-  background: linear-gradient(
-    110deg,
-    color-mix(
-      in srgb,
-      var(--brand-primary, #254e40) 8%,
-      var(--brand-surface, #fffdf7)
-    ),
-    var(--brand-surface, #fffdf7) 58%,
-    color-mix(
-      in srgb,
-      var(--brand-secondary, #b98a4b) 7%,
-      var(--brand-surface, #fffdf7)
-    )
-  );
+  background: var(--brand-surface, #fffdf7);
   color: var(--brand-ink, #211f1a);
-  animation: shop-offer-rise 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: shop-coupon-rise 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
-/* A narrow tonal band drifts across the ticket, then rests. It is clipped by
-   the ticket's overflow and paints under the copy, so nothing ever obscures a
-   price or a line of text. */
-.shop-offer::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -60%;
-  bottom: -60%;
-  left: 0;
-  width: 26%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--brand-ink, #211f1a) 8%, transparent),
-    transparent
-  );
-  transform: translateX(-180%) skewX(-16deg);
-  pointer-events: none;
-  animation: shop-offer-sheen 7.5s ease-in-out 1.2s infinite;
-}
-.shop-offer-badge {
+.shop-coupon-main {
   display: grid;
-  justify-items: center;
-  min-width: clamp(82px, 9vw, 104px);
-  padding: 13px 12px 11px;
-  border-radius: var(--shop-tile-radius, 14px);
-  background: var(--brand-primary, #254e40);
-  color: var(--brand-on-primary, #fff);
-  line-height: 1;
-  animation: shop-offer-badge-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.shop-offer-badge-value {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-}
-.shop-offer-badge-value strong {
-  font-family: var(--shop-font-display, inherit);
-  font-size: clamp(34px, 4.6vw, 48px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.shop-offer-badge-value b {
-  font-family: var(--shop-font-display, inherit);
-  font-size: clamp(16px, 1.8vw, 20px);
-  font-weight: 800;
-}
-.shop-offer-badge small {
-  margin-top: 6px;
-  font-family: var(--shop-font-body, inherit);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  opacity: 0.86;
-}
-.shop-offer-copy {
-  display: grid;
-  gap: 4px;
+  gap: clamp(10px, 1.8vw, 18px);
   min-width: 0;
-  padding-inline-start: clamp(14px, 2.4vw, 24px);
-  border-inline-start: 1px dashed
-    color-mix(in srgb, var(--brand-primary, #254e40) 30%, transparent);
+  padding: clamp(16px, 2.4vw, 26px) clamp(16px, 2.8vw, 30px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--brand-ink, #211f1a) 7%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 11px 11px;
 }
-.shop-offer-eyebrow {
+.shop-coupon-brand {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   margin: 0;
-  color: color-mix(in srgb, var(--brand-ink, #211f1a) 60%, transparent);
+  color: color-mix(in srgb, var(--brand-ink, #211f1a) 76%, transparent);
   font-family: var(--shop-font-body, inherit);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-/* A plain typographic rule replaces the decorative icon the ticket used to
-   carry; it reads as an editorial kicker rather than an app badge. */
-.shop-offer-eyebrow::before {
-  content: '';
-  width: 18px;
-  height: 1px;
-  background: currentColor;
+.shop-coupon-brand-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-ink, #211f1a);
+  color: var(--brand-surface, #fffdf7);
 }
-.shop-offer-title {
+.shop-coupon-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shop-coupon-content {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.4vw, 22px);
+  min-width: 0;
+}
+.shop-coupon-copy {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+.shop-coupon-title {
   margin: 0;
   font-family: var(--shop-font-display, inherit);
-  font-size: clamp(23px, 3.2vw, 32px);
+  font-size: clamp(26px, 3.4vw, 40px);
   font-weight: var(--shop-display-weight, 700);
   letter-spacing: var(--shop-display-spacing, -0.02em);
-  line-height: 1.1;
+  line-height: 1.02;
+  overflow-wrap: break-word;
+  text-transform: uppercase;
+  word-break: normal;
 }
-.shop-offer-note {
-  max-width: 56ch;
+.shop-coupon-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
   margin: 0;
-  color: color-mix(in srgb, var(--brand-ink, #211f1a) 72%, transparent);
+  color: color-mix(in srgb, var(--brand-ink, #211f1a) 64%, transparent);
   font-family: var(--shop-font-body, inherit);
-  font-size: 12.5px;
-  line-height: 1.5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
 }
-@keyframes shop-offer-rise {
+.shop-coupon-note {
+  max-width: 44ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--brand-ink, #211f1a) 70%, transparent);
+  font-family: var(--shop-font-body, inherit);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.shop-coupon-art {
+  flex: 0 0 clamp(72px, 9vw, 104px);
+  width: clamp(72px, 9vw, 104px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in srgb, var(--brand-primary, #254e40) 24%, transparent);
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    var(--brand-surface, #fffdf7) 82%,
+    var(--brand-primary, #254e40) 8%
+  );
+}
+.shop-coupon-art .shop-image {
+  width: 100%;
+  height: 100%;
+}
+/* Without an uploaded logo, turn the generic monogram fallback into a
+   brand-coloured medallion instead of a pale placeholder. */
+.shop-coupon-art .shop-image-fallback {
+  min-height: 0;
+  background: var(--brand-primary, #254e40);
+  color: var(--brand-on-primary, #fff);
+}
+.shop-coupon-art .shop-fallback-brand {
+  gap: 0;
+  padding: 0;
+}
+.shop-coupon-art .shop-fallback-monogram {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: -0.04em;
+}
+.shop-coupon-art .shop-fallback-brand strong,
+.shop-coupon-art .shop-fallback-brand small {
+  display: none;
+}
+.shop-coupon-stub {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 18px 10px;
+  border-inline-start: 2px dashed
+    color-mix(in srgb, var(--brand-ink, #211f1a) 25%, transparent);
+  background: var(--brand-primary, #254e40);
+  color: var(--brand-on-primary, #fff);
+  text-align: center;
+}
+.shop-coupon-voucher {
+  font-family: var(--shop-font-body, inherit);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  opacity: 0.82;
+  text-transform: uppercase;
+}
+.shop-coupon-value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1;
+}
+.shop-coupon-value strong {
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.shop-coupon-value b {
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 800;
+}
+.shop-coupon-discount {
+  font-family: var(--shop-font-body, inherit);
+  font-size: clamp(10px, 1.1vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.shop-coupon-handle {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font-family: var(--shop-font-body, inherit);
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes shop-coupon-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -145,50 +207,44 @@
     transform: translateY(0);
   }
 }
-@keyframes shop-offer-badge-in {
-  from {
-    opacity: 0;
-    transform: scale(0.88);
+@media (max-width: 640px) {
+  .shop-coupon {
+    grid-template-columns: minmax(0, 1fr) 96px;
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+  .shop-coupon-main {
+    padding: 14px 14px 16px;
+  }
+  .shop-coupon-title {
+    font-size: clamp(20px, 5.6vw, 28px);
+  }
+  .shop-coupon-note {
+    font-size: 11px;
+  }
+  .shop-coupon-art {
+    display: none;
+  }
+  .shop-coupon-stub {
+    padding: 14px 6px;
+  }
+  .shop-coupon-value strong {
+    font-size: clamp(34px, 10vw, 44px);
   }
 }
-@keyframes shop-offer-sheen {
-  0%,
-  10% {
-    transform: translateX(-180%) skewX(-16deg);
+@media (max-width: 380px) {
+  .shop-coupon {
+    grid-template-columns: minmax(0, 1fr) 84px;
   }
-  45%,
-  100% {
-    transform: translateX(620%) skewX(-16deg);
+  .shop-coupon-meta {
+    font-size: 9px;
   }
-}
-@media (max-width: 560px) {
-  .shop-offer {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .shop-offer-badge {
-    justify-self: start;
-    min-width: 76px;
-    padding: 10px 12px 9px;
-  }
-  .shop-offer-copy {
-    padding-inline-start: 0;
-    border-inline-start: 0;
+  .shop-coupon-handle {
+    display: none;
   }
 }
 /* Movement is optional: a visitor who asks for reduced motion gets the same
-   layout with no entrance, no badge pop and no sweeping band. */
+   coupon with no entrance animation. */
 @media (prefers-reduced-motion: reduce) {
-  .shop-offer,
-  .shop-offer-badge,
-  .shop-offer::after {
+  .shop-coupon {
     animation: none;
-  }
-  .shop-offer::after {
-    display: none;
   }
 }

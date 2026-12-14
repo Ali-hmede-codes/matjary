@@ -386,9 +386,87 @@ test('a shop-wide offer discounts every line and the WhatsApp order', async () =
   assert.equal(result.totalCents, '910');
   assert.equal(result.offerPercent, 10);
   assert.equal(result.discountCents, '100');
-  assert.match(result.message, /\*Shop offer \(10%\):\* -\$1\.00/u);
+  assert.match(result.message, /\*Shop sale \(10%\):\* -\$1\.00/u);
   assert.match(result.message, /\*Total:\* \$9\.10/u);
   assert.match(result.message, /• Item x1 = \$4\.55/u);
+});
+
+test('a category sale discounts only the selected product categories', async () => {
+  const { service } = cartFixture({
+    cart: activeCart(),
+    items: [
+      line({
+        id: 'line-a',
+        productId: 'product-a',
+        productName: 'A',
+        unitPriceCents: '505',
+      }),
+      line({
+        id: 'line-b',
+        productId: 'product-b',
+        productName: 'B',
+        unitPriceCents: '505',
+      }),
+    ],
+    products: [
+      product({ id: 'product-a', name: 'A', categoryId: 'cat-a' }),
+      product({ id: 'product-b', name: 'B', categoryId: 'cat-b' }),
+    ],
+    designSettings: {
+      offerEnabled: true,
+      offerPercent: 10,
+      offerScope: 'categories',
+      offerCategoryIds: ['cat-a'],
+    },
+  });
+  const cart = await service.getCart('shop', undefined, 'visitor-category');
+  assert.equal(cart.offerPercent, 10);
+  assert.equal(
+    cart.items.find((item) => item.productId === 'product-a')?.unitPriceCents,
+    '455',
+  );
+  assert.equal(
+    cart.items.find((item) => item.productId === 'product-b')?.unitPriceCents,
+    '505',
+  );
+  assert.equal(cart.subtotalCents, '960');
+  assert.equal(cart.discountCents, '50');
+
+  const result = await service.checkout(
+    'shop',
+    {
+      customerName: 'Sara',
+      customerPhone: '9611234567',
+      customerNotes: '',
+    } as never,
+    undefined,
+    'visitor-category',
+  );
+  assert.equal(result.totalCents, '960');
+  assert.equal(result.offerPercent, 10);
+  assert.equal(result.discountCents, '50');
+  assert.match(result.message, /• A x1 = \$4\.55/u);
+  assert.match(result.message, /• B x1 = \$5\.05/u);
+  assert.match(result.message, /\*Shop sale \(10%\):\* -\$0\.50/u);
+});
+
+test('an ended sale leaves cart prices untouched', async () => {
+  const { service } = cartFixture({
+    cart: activeCart(),
+    items: [line({ unitPriceCents: '505', quantity: 1 })],
+    products: [product({ categoryId: 'cat-a' })],
+    designSettings: {
+      offerEnabled: true,
+      offerPercent: 10,
+      offerScope: 'categories',
+      offerCategoryIds: ['cat-a'],
+      offerEndsAt: '2020-01-01',
+    },
+  });
+  const cart = await service.getCart('shop', undefined, 'visitor-ended-sale');
+  assert.equal(cart.offerPercent, 0);
+  assert.equal(cart.items[0]?.unitPriceCents, '505');
+  assert.equal(cart.discountCents, '0');
 });
 
 test('a disabled or malformed offer leaves cart prices untouched', async () => {

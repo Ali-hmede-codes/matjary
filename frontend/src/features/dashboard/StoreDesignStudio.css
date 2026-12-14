@@ -715,6 +715,111 @@
   display: grid;
   gap: 12px;
 }
+.design-offer-scope-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .design-offer-scope-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.panel-app .design-offer-scope-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.panel-app .design-offer-scope-option.is-selected {
+  border-color: var(--panel-green);
+  background: #eef4ee;
+}
+.panel-app .design-offer-scope-option input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.panel-app .design-offer-scope-option > span {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.panel-app .design-offer-scope-option small {
+  color: var(--panel-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.panel-app .design-offer-categories {
+  padding: 10px 12px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+  background: #fbfcfa;
+}
+.panel-app .design-offer-categories legend {
+  margin-bottom: 6px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.panel-app .design-offer-categories legend small {
+  color: var(--panel-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.design-offer-category-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 8px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 2px;
+}
+.panel-app .design-offer-category {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.panel-app .design-offer-category:hover {
+  background: #fff;
+}
+.panel-app .design-offer-category input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.design-offer-hint {
+  margin: 6px 0 0;
+  color: #9a5a3a;
+  font-size: 10px;
+  font-weight: 600;
+}
+.panel-app .design-offer-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--panel-green);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.design-offer-date-hint {
+  align-self: end;
+  margin: 0 0 6px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.panel-app .design-offer-field input[type='date'] {
+  min-height: 36px;
+  padding: 7px 8px;
+  font-size: 12px;
+}
 .design-offer-grid {
   display: grid;
   grid-template-columns: minmax(0, 160px) minmax(0, 1fr);

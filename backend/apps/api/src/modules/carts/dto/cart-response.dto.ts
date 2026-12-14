@@ -4,8 +4,10 @@ import {
   CartStatus,
   Store,
   applyShopOfferCents,
+  shopOfferForCategory,
   shopOfferPercent,
   type SelectedProductOption,
+  type ShopOfferSettings,
 } from '@app/database';
 
 export class CartItemResponseDto {
@@ -67,9 +69,10 @@ export function toCartItemResponseDto(
   cartCurrency: string,
   offerPercent = 0,
 ): CartItemResponseDto {
-  // The stored unit price is the price at the time the line was added; a
-  // shop-wide offer is applied on every read so enabling or ending it moves
-  // the whole cart consistently without rewriting snapshots.
+  // The stored unit price is the price at the time the line was added; the
+  // sale in force for this line is applied on every read so enabling or ending
+  // it moves the cart consistently without rewriting snapshots. A category
+  // sale passes 0 for lines outside its categories.
   const unitPrice = BigInt(
     applyShopOfferCents(item.unitPriceCents, offerPercent),
   );
@@ -138,17 +141,21 @@ export function toCartResponseDto(
   storeName: string,
   storeWhatsApp: string | null,
   items: CartItem[],
-  offerPercent = 0,
+  offer: ShopOfferSettings | null = null,
+  categoryByProductId: ReadonlyMap<string, string | null> = new Map(),
 ): CartResponseDto {
   // Discount each line first, then add the discounted lines up. The cart's
   // showed lines always match the total exactly: no line-by-line rounding can
-  // drift from the amount in the owner's WhatsApp message.
+  // drift from the amount in the owner's WhatsApp message. A category sale
+  // only changes the lines whose current product category is selected.
+  const percentFor = (item: CartItem) =>
+    shopOfferForCategory(offer, categoryByProductId.get(item.productId));
   let baseSubtotal = BigInt(0);
   let subtotal = BigInt(0);
   for (const item of items) {
     baseSubtotal += BigInt(item.unitPriceCents) * BigInt(item.quantity);
     subtotal +=
-      BigInt(applyShopOfferCents(item.unitPriceCents, offerPercent)) *
+      BigInt(applyShopOfferCents(item.unitPriceCents, percentFor(item))) *
       BigInt(item.quantity);
   }
   const discount = baseSubtotal - subtotal;
@@ -165,10 +172,10 @@ export function toCartResponseDto(
     status: cart.status,
     customerNotes: cart.customerNotes,
     items: items.map((item) =>
-      toCartItemResponseDto(item, cart.currency, offerPercent),
+      toCartItemResponseDto(item, cart.currency, percentFor(item)),
     ),
     subtotalCents: subtotal.toString(),
-    offerPercent: offerPercent > 0 ? offerPercent : 0,
+    offerPercent: offer?.percent ?? 0,
     discountCents: discount.toString(),
     itemCount,
     expiresAt: cart.expiresAt,

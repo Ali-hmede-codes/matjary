@@ -959,6 +959,9 @@ export function StorePage({ slug }: { slug: string | null }) {
                 design={presentation.design}
                 restaurant={presentation.restaurant}
                 cartEnabled={store.enableCart !== false}
+                shopName={store.name}
+                shopSlug={store.slug}
+                logoKey={store.logoKey}
               />
               <StoreCarousel
                 images={store.carouselImageKeys}

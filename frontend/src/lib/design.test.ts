@@ -19,6 +19,8 @@ import {
   normalizeDesign,
   offerHeadline,
   offerNote,
+  offerScopeLabel,
+  offerValidUntil,
   postLayoutInfo,
   postLayouts,
   resolveCategoryLayout,
@@ -342,12 +344,15 @@ test('category directory settings have safe defaults and known styles', () => {
   assert.equal(hasSavedDesign({ categoryIndexStyle: 'poster' }), true);
 });
 
-test('the shop offer is off by default and normalizes safely', () => {
+test('the shop sale is off by default and normalizes safely', () => {
   const empty = normalizeDesign(null);
   assert.equal(empty.offerEnabled, false);
   assert.equal(empty.offerPercent, shopOfferDefaultPercent);
   assert.equal(empty.offerTitle, '');
   assert.equal(empty.offerNote, '');
+  assert.equal(empty.offerScope, 'all');
+  assert.deepEqual(empty.offerCategoryIds, []);
+  assert.equal(empty.offerEndsAt, '');
   assert.equal(shopOffer(empty), null);
 
   const enabled = normalizeDesign({
@@ -360,6 +365,9 @@ test('the shop offer is off by default and normalizes safely', () => {
     percent: 10,
     title: 'This week only',
     note: 'Minus ten percent.',
+    scope: 'all',
+    categoryIds: [],
+    endsAt: null,
   });
 
   // A missing, fractional, or out-of-range percentage falls back to the
@@ -386,16 +394,69 @@ test('the shop offer is off by default and normalizes safely', () => {
     shopOfferTitleLimit,
   );
   // An offer-only row is still a saved design: it must not be treated as a
-  // legacy shop that cannot paint the banner.
+  // legacy shop that cannot paint the coupon.
   assert.equal(hasSavedDesign({ offerEnabled: true }), true);
 });
 
-test('offer copy names the discount and how a shopper gets it', () => {
-  const offer = { percent: 15, title: '', note: '' };
-  assert.equal(offerHeadline(offer, false), '15% off everything');
-  assert.equal(offerHeadline(offer, true), '15% off your order');
+test('a shop sale targets categories and can carry an end date', () => {
+  const design = normalizeDesign({
+    offerEnabled: true,
+    offerPercent: 20,
+    offerScope: 'categories',
+    offerCategoryIds: [categoryA, categoryB, categoryA, 'not-a-category'],
+    offerEndsAt: '2026-07-24',
+  });
+  assert.deepEqual(design.offerCategoryIds, [categoryA, categoryB]);
+  const offer = shopOffer(design, new Date('2026-07-24T12:00:00.000Z'));
+  assert.ok(offer);
+  assert.equal(offer.scope, 'categories');
+  assert.deepEqual(offer.categoryIds, [categoryA, categoryB]);
+  assert.equal(offer.endsAt, '2026-07-24');
+  assert.equal(offerScopeLabel(offer), 'Selected categories');
+  assert.equal(offerValidUntil(offer), 'July 24th');
+  // The end date is inclusive; the sale is gone the next day.
+  assert.equal(shopOffer(design, new Date('2026-07-25T00:00:00.000Z')), null);
+  // A categories-scoped sale with no selected categories must never widen
+  // into a shop-wide sale.
   assert.equal(
-    offerHeadline({ ...offer, title: 'Spring treat' }, false),
+    shopOffer(
+      normalizeDesign({
+        offerEnabled: true,
+        offerPercent: 20,
+        offerScope: 'categories',
+      }),
+    ),
+    null,
+  );
+  const open = normalizeDesign({
+    offerEnabled: true,
+    offerPercent: 20,
+    offerScope: 'all',
+  });
+  const openOffer = shopOffer(open, new Date('2030-01-01T00:00:00.000Z'));
+  assert.equal(openOffer?.scope, 'all');
+  assert.equal(openOffer && offerScopeLabel(openOffer), 'All items');
+  assert.equal(openOffer && offerValidUntil(openOffer), '');
+  assert.equal(normalizeDesign({ offerEndsAt: '2026-02-30' }).offerEndsAt, '');
+  // Trying a template never drops the sale's targeting.
+  const preset = designWithPreset('bloom', design);
+  assert.equal(preset.offerScope, 'categories');
+  assert.deepEqual(preset.offerCategoryIds, [categoryA, categoryB]);
+  assert.equal(preset.offerEndsAt, '2026-07-24');
+});
+
+test('offer copy names the discount and how a shopper gets it', () => {
+  const offer = {
+    percent: 15,
+    title: '',
+    note: '',
+    scope: 'all' as const,
+    categoryIds: [],
+    endsAt: null,
+  };
+  assert.equal(offerHeadline(offer), 'Discount coupon');
+  assert.equal(
+    offerHeadline({ ...offer, title: 'Spring treat' }),
     'Spring treat',
   );
   assert.equal(
@@ -404,7 +465,7 @@ test('offer copy names the discount and how a shopper gets it', () => {
   );
   assert.equal(
     offerNote(offer, false),
-    'Mention this offer when you place your order.',
+    'Mention this sale when you place your order.',
   );
   assert.equal(
     offerNote({ ...offer, note: 'Ask us at the counter.' }, true),

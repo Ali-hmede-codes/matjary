@@ -40,6 +40,7 @@ export function StoreDetailShell({
   products,
   notice,
   lbpRate,
+  offerCategoryId,
   children,
 }: {
   store: Store;
@@ -47,6 +48,8 @@ export function StoreDetailShell({
   products: Product[];
   notice?: string;
   lbpRate?: number | null;
+  /** The category this page represents; undefined on the shop page. */
+  offerCategoryId?: string | null;
   children: ReactNode;
 }) {
   const presentation = storePresentation(store);
@@ -109,6 +112,10 @@ export function StoreDetailShell({
             design={presentation.design}
             restaurant={presentation.restaurant}
             cartEnabled={store.enableCart !== false}
+            shopName={store.name}
+            shopSlug={store.slug}
+            logoKey={store.logoKey}
+            categoryId={offerCategoryId}
           />
           {children}
         </main>

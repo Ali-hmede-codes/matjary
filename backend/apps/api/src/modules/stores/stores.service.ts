@@ -59,6 +59,7 @@ import {
   VERIFICATION_GRACE_DAYS,
   VERIFICATION_PERIOD_DAYS,
   requireAdmin,
+  validOfferEndsAt,
   type AdminActor,
 } from '@app/database';
 import { MediaArchiveService, StorageService } from '@app/storage';
@@ -604,9 +605,29 @@ export class StoresService {
           where: { storeId: store.id },
           select: { id: true },
         });
+        const categoryIds = categories.map((category) => category.id);
+        const allowed = new Set(categoryIds);
+        // A categories-scoped sale with no selected category would otherwise
+        // either vanish or, worse, look like a shop-wide sale to the cart.
+        if (
+          dto.designSettings &&
+          dto.designSettings.offerEnabled &&
+          dto.designSettings.offerScope === 'categories' &&
+          !(dto.designSettings.offerCategoryIds ?? []).some((id) =>
+            allowed.has(id),
+          )
+        )
+          throw new BadRequestException(
+            'Choose at least one category for the sale',
+          );
+        if (
+          dto.designSettings?.offerEndsAt !== undefined &&
+          !validOfferEndsAt(dto.designSettings.offerEndsAt)
+        )
+          throw new BadRequestException('Choose a valid sale end date');
         store.designSettings = storedDesignSettings(
           dto.designSettings,
-          categories.map((category) => category.id),
+          categoryIds,
         );
       }
 
