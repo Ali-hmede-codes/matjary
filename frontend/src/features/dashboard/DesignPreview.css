@@ -116,6 +116,26 @@
   min-height: 44px;
   padding: 9px 2px;
 }
+.design-preview-stage.is-compact .shop-carousel-viewport {
+  aspect-ratio: 4 / 3;
+}
+.design-preview-stage.is-compact .shop-carousel-arrow {
+  width: 34px;
+  height: 34px;
+}
+.design-preview-stage.is-compact .shop-carousel-arrow.is-previous {
+  inset-inline-start: 8px;
+}
+.design-preview-stage.is-compact .shop-carousel-arrow.is-next {
+  inset-inline-end: 8px;
+}
+.design-preview-stage.is-compact .shop-carousel-progress {
+  bottom: 8px;
+}
+.design-preview-stage.is-compact .shop-carousel-progress-step {
+  width: 22px;
+  height: 24px;
+}
 .design-preview-stage.is-compact .shop-section {
   padding: 18px 0 26px;
 }

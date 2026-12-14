@@ -1,31 +1,62 @@
 /* Shop carousel: one to three shop photos under the header.
-   The frame follows the same design tokens as the rest of the storefront, so
-   it belongs to every palette and shop type. No shadow: the photo and a thin
-   brand-tinted border carry the block. */
+   A photo-led frame with frosted controls and a quiet autoplay meter. Every
+   colour comes from the storefront design tokens, so the block belongs to any
+   palette. The active photo drifts while the meter fills, and the whole plate
+   rises in when the shop first paints. */
 .shop-carousel {
+  /* Mixing the brand colour into the ink keeps the autoplay meter readable
+     even when a palette pairs a dark surface with a dark brand primary. */
+  --shop-carousel-meter: color-mix(
+    in srgb,
+    var(--brand-primary, #254e40) 58%,
+    var(--brand-ink, #211f1a)
+  );
   margin: 0 0 var(--shop-section-gap, 32px);
+  animation: shop-carousel-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .shop-carousel-viewport {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   aspect-ratio: 2.25 / 1;
   border: 1px solid
-    color-mix(in srgb, var(--brand-primary, #254e40) 18%, transparent);
+    color-mix(in srgb, var(--brand-primary, #254e40) 14%, transparent);
   border-radius: var(--shop-radius, 20px);
   background: var(--brand-surface, #fffdf7);
+  box-shadow:
+    0 24px 52px -34px
+      color-mix(in srgb, var(--brand-ink, #211f1a) 56%, transparent),
+    0 5px 16px -10px
+      color-mix(in srgb, var(--brand-ink, #211f1a) 22%, transparent);
   /* Let vertical page scrolling through; horizontal swipes change slides. */
   touch-action: pan-y;
+}
+/* A light foot gradient keeps the glass controls legible over bright photos. */
+.shop-carousel-viewport::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 42%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--brand-ink, #211f1a) 28%, transparent)
+  );
+  pointer-events: none;
 }
 .shop-carousel-track {
   display: flex;
   height: 100%;
-  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 .shop-carousel-slide {
   flex: 0 0 100%;
   min-width: 0;
   height: 100%;
   margin: 0;
+  overflow: hidden;
 }
 .shop-carousel-slide .shop-image,
 .shop-carousel-slide img {
@@ -34,124 +65,203 @@
 }
 .shop-carousel-slide img {
   object-fit: cover;
+  transform: scale(1.03);
+}
+.shop-carousel-slide.is-active img {
+  animation: shop-carousel-drift var(--shop-carousel-slide-ms, 6000ms)
+    cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+.shop-carousel.is-single .shop-carousel-slide img {
+  transform: none;
+  animation: none;
+}
+.shop-carousel.is-paused .shop-carousel-slide.is-active img,
+.shop-carousel.is-paused .shop-carousel-progress-fill {
+  animation-play-state: paused;
 }
 .shop-carousel-arrow {
   position: absolute;
   top: 50%;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   padding: 0;
   border: 1px solid
-    color-mix(in srgb, var(--brand-ink, #211f1a) 16%, transparent);
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--brand-surface, #fffdf7) 82%,
-    transparent
-  );
-  color: var(--brand-ink, #211f1a);
-  cursor: pointer;
-  transform: translateY(-50%);
-  transition:
-    background 0.18s ease,
-    border-color 0.18s ease;
-}
-.shop-carousel-arrow:hover,
-.shop-carousel-arrow:focus-visible {
-  background: var(--brand-surface, #fffdf7);
-  border-color: var(--brand-primary, #254e40);
-  outline: none;
-}
-.shop-carousel-arrow.is-previous {
-  inset-inline-start: 12px;
-}
-.shop-carousel-arrow.is-next {
-  inset-inline-end: 12px;
-}
-.shop-carousel-count {
-  position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
-  z-index: 1;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--brand-surface, #fffdf7) 82%,
-    transparent
-  );
-  color: var(--brand-ink, #211f1a);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-}
-.shop-carousel-dots {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+    color-mix(in srgb, var(--brand-ink, #211f1a) 14%, transparent);
   border-radius: 999px;
   background: color-mix(
     in srgb,
     var(--brand-surface, #fffdf7) 80%,
     transparent
   );
-  transform: translateX(-50%);
-}
-.shop-carousel-dots button {
-  width: 7px;
-  height: 7px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--brand-ink, #211f1a) 35%, transparent);
+  color: var(--brand-ink, #211f1a);
+  box-shadow: 0 10px 24px -14px #00000073;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
   cursor: pointer;
+  transform: translateY(-50%);
   transition:
-    width 0.2s ease,
-    background 0.2s ease;
+    background 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
 }
-.shop-carousel-dots button.is-active {
-  width: 20px;
-  border-radius: 999px;
-  background: var(--brand-primary, #254e40);
+.shop-carousel-arrow svg {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.shop-carousel-dots button:focus-visible {
+.shop-carousel-arrow:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--brand-primary, #254e40) 48%,
+    transparent
+  );
+  background: var(--brand-surface, #fffdf7);
+  box-shadow: 0 12px 26px -14px #0000008a;
+}
+.shop-carousel-arrow.is-previous:hover svg {
+  transform: translateX(-2px);
+}
+.shop-carousel-arrow.is-next:hover svg {
+  transform: translateX(2px);
+}
+.shop-carousel-arrow:focus-visible {
+  border-color: var(--brand-primary, #254e40);
+  background: var(--brand-surface, #fffdf7);
   outline: 2px solid var(--brand-primary, #254e40);
   outline-offset: 2px;
 }
-.shop-carousel.is-single .shop-carousel-viewport {
-  cursor: default;
+.shop-carousel-arrow.is-previous {
+  inset-inline-start: clamp(10px, 1.8vw, 18px);
+}
+.shop-carousel-arrow.is-next {
+  inset-inline-end: clamp(10px, 1.8vw, 18px);
+}
+.shop-carousel-progress {
+  position: absolute;
+  bottom: clamp(10px, 1.8vw, 16px);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border: 1px solid
+    color-mix(in srgb, var(--brand-ink, #211f1a) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--brand-surface, #fffdf7) 80%,
+    transparent
+  );
+  box-shadow: 0 8px 20px -12px #00000080;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  transform: translateX(-50%);
+}
+.shop-carousel-progress-step {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+.shop-carousel-progress-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-ink, #211f1a) 20%, transparent);
+  transition: background 0.2s ease;
+}
+.shop-carousel-progress-step:hover .shop-carousel-progress-track {
+  background: color-mix(in srgb, var(--brand-ink, #211f1a) 36%, transparent);
+}
+.shop-carousel-progress-step.is-active .shop-carousel-progress-track {
+  background: color-mix(in srgb, var(--shop-carousel-meter) 55%, transparent);
+}
+.shop-carousel-progress-step.is-active:hover .shop-carousel-progress-track {
+  background: color-mix(in srgb, var(--shop-carousel-meter) 68%, transparent);
+}
+.shop-carousel-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--shop-carousel-meter);
+  transform-origin: left center;
+  animation: shop-carousel-progress var(--shop-carousel-slide-ms, 6000ms) linear
+    both;
+}
+.shop-carousel-progress-step:focus-visible {
+  outline: 2px solid var(--brand-primary, #254e40);
+  outline-offset: 1px;
+}
+@keyframes shop-carousel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes shop-carousel-drift {
+  from {
+    transform: scale(1.025);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+@keyframes shop-carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 @media (max-width: 640px) {
   .shop-carousel-viewport {
     aspect-ratio: 4 / 3;
   }
   .shop-carousel-arrow {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
   }
   .shop-carousel-arrow.is-previous {
-    inset-inline-start: 8px;
+    inset-inline-start: 9px;
   }
   .shop-carousel-arrow.is-next {
-    inset-inline-end: 8px;
+    inset-inline-end: 9px;
   }
-  .shop-carousel-dots {
-    bottom: 8px;
+  .shop-carousel-progress {
+    bottom: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .shop-carousel {
+    animation: none;
+  }
   .shop-carousel-track,
   .shop-carousel-arrow,
-  .shop-carousel-dots button {
+  .shop-carousel-arrow svg,
+  .shop-carousel-progress-track {
     transition: none;
+  }
+  .shop-carousel-slide.is-active img,
+  .shop-carousel-progress-fill {
+    animation: none;
+  }
+  .shop-carousel-progress-fill {
+    transform: none;
   }
 }
