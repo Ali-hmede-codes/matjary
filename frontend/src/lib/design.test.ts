@@ -19,6 +19,9 @@ import {
   designWithPreset,
   hasSavedDesign,
   normalizeDesign,
+  offerDesignInfo,
+  offerDesigns,
+  offerDesignTitle,
   offerHeadline,
   offerCoversCategory,
   offerNote,
@@ -34,6 +37,7 @@ import {
   shopOfferMaxPercent,
   shopOfferNoteLimit,
   shopOfferTitleLimit,
+  saleLabelTheme,
 } from './design.ts';
 
 const categoryA = '0b8f4bd8-8dd6-4df1-9a52-6c7c64f5f2a4';
@@ -356,6 +360,7 @@ test('the shop sale is off by default and normalizes safely', () => {
   assert.equal(empty.offerScope, 'all');
   assert.deepEqual(empty.offerCategoryIds, []);
   assert.equal(empty.offerEndsAt, '');
+  assert.equal(empty.offerDesign, 'ticket');
   assert.equal(shopOffer(empty), null);
 
   const enabled = normalizeDesign({
@@ -399,6 +404,19 @@ test('the shop sale is off by default and normalizes safely', () => {
   // An offer-only row is still a saved design: it must not be treated as a
   // legacy shop that cannot paint the coupon.
   assert.equal(hasSavedDesign({ offerEnabled: true }), true);
+  assert.equal(
+    normalizeDesign({ offerDesign: 'shopping' }).offerDesign,
+    'shopping',
+  );
+  assert.equal(
+    normalizeDesign({ offerDesign: 'rounded' }).offerDesign,
+    'ticket',
+  );
+  for (const design of offerDesigns) {
+    assert.ok(offerDesignInfo[design].label);
+    assert.ok(offerDesignInfo[design].hint);
+  }
+  assert.equal(hasSavedDesign({ offerDesign: 'seal' }), true);
 });
 
 test('a shop sale targets categories and can carry an end date', () => {
@@ -446,6 +464,30 @@ test('a shop sale targets categories and can carry an end date', () => {
   assert.equal(preset.offerScope, 'categories');
   assert.deepEqual(preset.offerCategoryIds, [categoryA, categoryB]);
   assert.equal(preset.offerEndsAt, '2026-07-24');
+  assert.equal(preset.offerDesign, 'ticket');
+  const styled = designWithPreset(
+    'bloom',
+    normalizeDesign({ offerDesign: 'seal' }),
+  );
+  assert.equal(styled.offerDesign, 'seal');
+});
+
+test('coupon designs keep their own fallback headline', () => {
+  const untitled = {
+    percent: 20,
+    title: '',
+    note: '',
+    scope: 'all' as const,
+    categoryIds: [],
+    endsAt: null,
+  };
+  assert.equal(offerDesignTitle(untitled, 'ticket', false), 'Discount coupon');
+  assert.equal(offerDesignTitle(untitled, 'shopping', false), 'Coupon');
+  assert.equal(offerDesignTitle(untitled, 'seal', true), 'Food & drink');
+  assert.equal(offerDesignTitle(untitled, 'seal', false), 'Shop & save');
+  const titled = { ...untitled, title: 'Weekend treat' };
+  assert.equal(offerDesignTitle(titled, 'shopping', false), 'Weekend treat');
+  assert.equal(offerDesignTitle(titled, 'seal', true), 'Weekend treat');
 });
 
 test('offer copy names the discount and how a shopper gets it', () => {
@@ -509,6 +551,32 @@ test('sale labels cover only the categories in the live sale', () => {
   assert.equal(comboLabelAt(6), comboLabelAt(0));
   assert.equal(comboLabelAt(-2), comboLabelAt(0));
   assert.equal(comboLabelAt(Number.NaN), comboLabelAt(0));
+});
+
+test('sale labels retint themselves from the shop brand and palette', () => {
+  const keys = [
+    '--combo-accent',
+    '--combo-highlight',
+    '--combo-ink',
+    '--combo-paper',
+  ];
+  const green = saleLabelTheme('#254e40', 'ivory');
+  const orange = saleLabelTheme('#f8741c', 'blush');
+  const night = saleLabelTheme('#254e40', 'night');
+  for (const theme of [green, orange, night])
+    for (const key of keys)
+      assert.match(theme[key] ?? '', /^#[\da-f]{6}$/iu, key);
+  // Drawn from different brand and palette colors, not one fixed sticker pack.
+  assert.notEqual(green['--combo-accent'], orange['--combo-accent']);
+  assert.notEqual(green['--combo-highlight'], orange['--combo-highlight']);
+  // A light palette reuses its paper tone, while the dark palette must keep
+  // white text/outlines legible by not turning the sticker paper dark.
+  assert.equal(green['--combo-paper'], '#fffdf7');
+  assert.equal(night['--combo-paper'], '#ffffff');
+  // Malformed brand input still renders a complete, safe label palette.
+  const fallback = saleLabelTheme('not-a-color');
+  for (const key of keys)
+    assert.match(fallback[key] ?? '', /^#[\da-f]{6}$/iu, key);
 });
 
 test('pulse pairs the drifting 4:3 wall with a quiet cover', () => {

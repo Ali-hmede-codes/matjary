@@ -44,12 +44,7 @@ import {
   type Store,
   type StoreCategoryList,
 } from '../lib/api';
-import {
-  comboLabelAt,
-  offerCoversCategory,
-  resolveCategoryLayout,
-  shopOffer,
-} from '../lib/design.ts';
+import { resolveCategoryLayout, shopOffer } from '../lib/design.ts';
 import {
   categoryIndexGroups,
   categorySlug,
@@ -76,7 +71,7 @@ import { ShopCartDock, ShopToast } from './ShopCartDock';
 import { CatalogItems, CatalogLoading, ShopImage } from './catalog';
 import { ProductOptionsProvider } from './options/ProductOptionsProvider';
 import { CategoryShowcase } from './CategoryShowcase';
-import { ComboOfferLabel } from './combo-labels';
+import { SaleCategoryRail } from './SaleCategoryRail';
 import { CoverEdge } from './CoverEdge';
 import { OfferBanner } from './OfferBanner';
 import { StoreCarousel } from './StoreCarousel';
@@ -984,6 +979,11 @@ export function StorePage({ slug }: { slug: string | null }) {
                 </StatusBanner>
               )}
               <div className="shop-content">
+                <SaleCategoryRail
+                  groups={groups}
+                  offer={productsSectionEnabled ? liveOffer : null}
+                  shopSlug={store.slug}
+                />
                 {tabs.length === 0 && (
                   <div className="shop-inline-state" role="status">
                     <h2>This shop is getting ready.</h2>
@@ -1290,7 +1290,6 @@ export function StorePage({ slug }: { slug: string | null }) {
                           // The visible count is always the honest one: a search
                           // or a partly loaded catalogue never overstates it.
                           const count = items.length;
-                          const position = groups.indexOf(group);
                           const expanded = expandedSections.includes(group.key);
                           const visible = expanded
                             ? items
@@ -1309,18 +1308,6 @@ export function StorePage({ slug }: { slug: string | null }) {
                                   <span className="shop-menu-count">
                                     {count} {count === 1 ? 'item' : 'items'}
                                   </span>
-                                  {liveOffer &&
-                                    !showCategoryShowcase &&
-                                    offerCoversCategory(
-                                      liveOffer,
-                                      group.key,
-                                    ) && (
-                                      <ComboOfferLabel
-                                        variant={comboLabelAt(position)}
-                                        percent={liveOffer.percent}
-                                        className="shop-menu-sale"
-                                      />
-                                    )}
                                 </h3>
                                 <a
                                   className="shop-menu-section-link"

@@ -1,0 +1,177 @@
+/* Shop-level sale category rail.
+   It sits above the Posts / Shop tabs so a live sale is discoverable before a
+   shopper opens the catalogue. Cards follow the shop's own surface, radius,
+   type and spacing tokens; the labels carry their own retinted colors. */
+.shop-sale-categories {
+  min-width: 0;
+  margin: 0 0 var(--shop-section-gap, 30px);
+  padding: clamp(13px, 2vw, 18px);
+  border: 1px solid
+    color-mix(in srgb, var(--brand-primary, #254e40) 20%, transparent);
+  border-radius: var(--shop-radius, 20px);
+  background: color-mix(
+    in srgb,
+    var(--brand-surface, #fffdf7) 86%,
+    var(--brand-secondary, #b98a4b) 14%
+  );
+}
+.shop-sale-categories-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-bottom: 12px;
+}
+.shop-sale-categories-eyebrow {
+  margin: 0 0 3px;
+  color: color-mix(in srgb, var(--brand-ink, #211f1a) 58%, transparent);
+  font-family: var(--shop-font-body, inherit);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.shop-sale-categories-head h2 {
+  margin: 0;
+  color: var(--brand-ink, #211f1a);
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(18px, 2.3vw, 25px);
+  font-weight: var(--shop-display-weight, 700);
+  letter-spacing: var(--shop-display-spacing, -0.02em);
+  line-height: 1.1;
+}
+.shop-sale-categories-percent {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--brand-primary, #254e40);
+  color: var(--brand-on-primary, #fff);
+  font-family: var(--shop-font-body, inherit);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.shop-sale-category-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(68%, 300px);
+  gap: 10px;
+  min-width: 0;
+  padding: 4px;
+  margin: -4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(
+      in srgb,
+      var(--brand-ink, #211f1a) 24%,
+      transparent
+    )
+    transparent;
+  cursor: grab;
+  -webkit-overflow-scrolling: touch;
+}
+.shop-sale-category-rail.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+.shop-sale-category-rail:focus-visible {
+  outline: 2px solid var(--brand-secondary, #b98a4b);
+  outline-offset: 2px;
+  border-radius: 16px;
+}
+.shop-sale-category-rail::-webkit-scrollbar {
+  height: 5px;
+}
+.shop-sale-category-rail::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-ink, #211f1a) 22%, transparent);
+}
+.shop-sale-category {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid
+    color-mix(in srgb, var(--brand-ink, #211f1a) 10%, transparent);
+  border-radius: var(--shop-tile-radius, 14px);
+  background: var(--brand-surface, #fffdf7);
+  color: var(--brand-ink, #211f1a);
+  text-decoration: none;
+  scroll-snap-align: start;
+  box-shadow: 0 14px 28px -24px rgb(16 20 27 / 55%);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.shop-sale-category:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--brand-primary, #254e40) 42%,
+    transparent
+  );
+  box-shadow: 0 18px 32px -24px rgb(16 20 27 / 65%);
+  transform: translateY(-2px);
+}
+.shop-sale-category:focus-visible {
+  outline: 2px solid var(--brand-primary, #254e40);
+  outline-offset: 2px;
+}
+.combo-label.shop-sale-category-label {
+  flex: 0 0 72px;
+  width: 72px;
+  max-width: 72px;
+}
+.shop-sale-category-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.shop-sale-category-name {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--brand-ink, #211f1a);
+  font-family: var(--shop-font-display, inherit);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.shop-sale-category-count {
+  color: color-mix(in srgb, var(--brand-ink, #211f1a) 58%, transparent);
+  font-family: var(--shop-font-body, inherit);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+@media (max-width: 480px) {
+  .shop-sale-category-rail {
+    grid-auto-columns: min(88%, 260px);
+  }
+  .combo-label.shop-sale-category-label {
+    flex-basis: 60px;
+    width: 60px;
+    max-width: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-sale-category {
+    transition: none;
+  }
+  .shop-sale-category:hover {
+    transform: none;
+  }
+}

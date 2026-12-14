@@ -11,16 +11,19 @@ import {
   type StoreDesign,
 } from '../lib/design.ts';
 import { ShopImage } from './catalog';
+import { SealCoupon } from './offer-designs/SealCoupon';
+import { ShoppingCoupon } from './offer-designs/ShoppingCoupon';
 
 /**
  * The shop sale coupon.
  *
- * The layout follows the owner's reference ticket: a cream paper body with
- * the shop name, a big "Discount coupon" title, the scope and validity line,
- * plus a coloured stub on the right carrying the voucher percentage. The shop
- * logo (or its monogram) sits between the copy and the stub like the artwork
- * on the reference. Everything is painted from the storefront design tokens
- * and inherits the palette, type and corner shape instead of a fixed graphic.
+ * The default `ticket` layout follows the owner's reference ticket: a cream
+ * paper body with the shop name, a big "Discount coupon" title, the scope and
+ * validity line, plus a coloured stub on the right carrying the percentage.
+ * The shop logo (or its monogram) sits between the copy and the stub. The
+ * `shopping` and `seal` designs are painted by their own components under
+ * offer-designs/. Everything inherits the storefront's palette, type, radius
+ * and derived sticker colors instead of using one fixed graphic.
  *
  * When the sale is scoped to categories, a product/category page passes its
  * own category id and the coupon disappears when that page is not in the sale.
@@ -54,6 +57,10 @@ export function OfferBanner({
     !offerCoversCategory(offer, categoryId)
   )
     return null;
+
+  const shared = { offer, restaurant, cartEnabled, shopName, style };
+  if (design?.offerDesign === 'shopping') return <ShoppingCoupon {...shared} />;
+  if (design?.offerDesign === 'seal') return <SealCoupon {...shared} />;
 
   const validUntil = offerValidUntil(offer);
   const BrandIcon = restaurant ? Utensils : ShoppingBag;

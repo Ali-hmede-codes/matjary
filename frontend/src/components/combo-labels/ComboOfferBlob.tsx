@@ -20,15 +20,29 @@ export function ComboOfferBlob({ percent, className }: ComboLabelProps) {
           <ComboLabelOutline id={outline} radius={4} />
         </defs>
         <g filter={`url(#${outline})`}>
-          <rect x="10" y="10" width="240" height="88" rx="34" fill="#f8741c" />
-          <rect x="18" y="56" width="224" height="94" rx="34" fill="#f8741c" />
+          <rect
+            x="10"
+            y="10"
+            width="240"
+            height="88"
+            rx="34"
+            fill="var(--combo-accent, #f8741c)"
+          />
+          <rect
+            x="18"
+            y="56"
+            width="224"
+            height="94"
+            rx="34"
+            fill="var(--combo-accent, #f8741c)"
+          />
         </g>
         <text
           x="130"
           y="78"
           textAnchor="middle"
           fontSize="50"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.05em"
         >
           COMBO
@@ -38,7 +52,7 @@ export function ComboOfferBlob({ percent, className }: ComboLabelProps) {
           y="129"
           textAnchor="middle"
           fontSize="51"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.05em"
         >
           OFFER
@@ -49,8 +63,8 @@ export function ComboOfferBlob({ percent, className }: ComboLabelProps) {
           textAnchor="middle"
           fontSize="76"
           fontStyle="italic"
-          fill="#ffc21a"
-          stroke="#171821"
+          fill="var(--combo-highlight, #ffc21a)"
+          stroke="var(--combo-ink, #171821)"
           strokeWidth="14"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -64,8 +78,8 @@ export function ComboOfferBlob({ percent, className }: ComboLabelProps) {
           width="110"
           height="45"
           rx="22.5"
-          fill="#f8741c"
-          stroke="#ffffff"
+          fill="var(--combo-accent, #f8741c)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="4.5"
         />
         <text
@@ -73,7 +87,7 @@ export function ComboOfferBlob({ percent, className }: ComboLabelProps) {
           y="227"
           textAnchor="middle"
           fontSize="29"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="0.04em"
         >
           OFF

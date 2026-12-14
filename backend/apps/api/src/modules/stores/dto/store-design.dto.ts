@@ -157,6 +157,10 @@ export const DESIGN_CATEGORY_INDEX_STYLE_KEYS = [
   'banner',
 ] as const;
 
+// Sale coupon artworks. Keep aligned with frontend/src/lib/design.ts; the
+// selected key only changes the storefront artwork, never the discount.
+export const DESIGN_OFFER_DESIGN_KEYS = ['ticket', 'shopping', 'seal'] as const;
+
 export class DesignCategoryLayoutDto implements DesignCategoryLayout {
   @IsUUID()
   categoryId!: string;
@@ -272,6 +276,10 @@ export class StoreDesignSettingsDto implements DesignSettings {
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/u)
   offerEndsAt?: string;
+
+  @IsOptional()
+  @IsIn(DESIGN_OFFER_DESIGN_KEYS)
+  offerDesign?: string;
 
   // Sparse per-section overrides. Bounded so one owner cannot store an
   // unbounded JSON document in the store row.

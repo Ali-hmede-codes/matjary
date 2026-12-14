@@ -3,18 +3,23 @@
    name, the offer title, scope and validity, then a coloured voucher stub with
    the percentage. The shop logo (or monogram) sits between the copy and the
    stub like the illustration on the reference, and every colour/type/corner
-   comes from the storefront design tokens so the coupon belongs to the shop. */
+   comes from the storefront design tokens so the coupon belongs to the shop.
+   The shared `.shop-offer` base opens every sale artwork (the ticket and the
+   two reference coupons) from the middle when the shop loads. */
+.shop-offer {
+  margin: 0 0 var(--shop-section-gap, 32px);
+  transform-origin: 50% 50%;
+  animation: shop-offer-open 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
 .shop-coupon {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(108px, 23%, 166px);
   overflow: hidden;
-  margin: 0 0 var(--shop-section-gap, 32px);
   border: 1px solid
     color-mix(in srgb, var(--brand-ink, #211f1a) 15%, transparent);
   border-radius: var(--shop-radius, 20px);
   background: var(--brand-surface, #fffdf7);
   color: var(--brand-ink, #211f1a);
-  animation: shop-coupon-rise 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 .shop-coupon-main {
   display: grid;
@@ -197,14 +202,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@keyframes shop-coupon-rise {
-  from {
+@keyframes shop-offer-open {
+  0% {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(10px) scaleX(0.22);
   }
-  to {
+  58% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(-1px) scaleX(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleX(1);
   }
 }
 @media (max-width: 640px) {
@@ -244,7 +253,7 @@
 /* Movement is optional: a visitor who asks for reduced motion gets the same
    coupon with no entrance animation. */
 @media (prefers-reduced-motion: reduce) {
-  .shop-coupon {
+  .shop-offer {
     animation: none;
   }
 }

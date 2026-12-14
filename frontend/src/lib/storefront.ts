@@ -10,6 +10,7 @@ import {
   designTheme,
   hasSavedDesign,
   normalizeDesign,
+  saleLabelTheme,
   type CatalogLayout,
 } from './design.ts';
 export type { CatalogLayout } from './design.ts';
@@ -471,6 +472,8 @@ export function storePresentation(
       designTokens?.['--brand-ink'] ?? (restaurant ? '#302820' : '#17231e'),
     '--brand-on-primary': contrastColor(primary),
     ...designTokens,
+    // The sale labels follow the shop's brand hue and palette automatically.
+    ...(design ? saleLabelTheme(primary, design.palette) : {}),
   };
   return {
     restaurant,

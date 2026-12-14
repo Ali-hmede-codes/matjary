@@ -1,0 +1,212 @@
+/* Seal coupon: the rounded ticket from the second reference. It has a wavy
+   discount seal, a headline block, a dashed perforation and a decorative
+   barcode. The side notches are transparent mask cuts; the rounded corners
+   belong to the outer wrapper so the drop shadow follows the whole ticket. */
+.seal-coupon {
+  container-name: seal-coupon;
+  container-type: inline-size;
+  direction: ltr;
+  overflow: hidden;
+  border-radius: clamp(14px, 2.4cqw, 26px);
+  filter: drop-shadow(0 18px 28px rgb(12 14 22 / 32%));
+}
+
+.seal-coupon-ticket {
+  --seal-notch: clamp(13px, 2.2cqw, 24px);
+  display: grid;
+  grid-template-columns: clamp(78px, 21cqw, 176px) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(8px, 2.2cqw, 30px);
+  min-height: clamp(168px, 24cqw, 240px);
+  padding: clamp(14px, 2.5cqw, 26px) clamp(16px, 2.8cqw, 32px);
+  background: var(--combo-accent, #c7293f);
+  color: var(--combo-paper, #ffffff);
+  -webkit-mask:
+    radial-gradient(
+        circle at 0 50%,
+        #0000 0 var(--seal-notch),
+        #000 calc(var(--seal-notch) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 50%,
+        #0000 0 var(--seal-notch),
+        #000 calc(var(--seal-notch) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat;
+  mask:
+    radial-gradient(
+        circle at 0 50%,
+        #0000 0 var(--seal-notch),
+        #000 calc(var(--seal-notch) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 50%,
+        #0000 0 var(--seal-notch),
+        #000 calc(var(--seal-notch) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.seal-coupon-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  color: var(--combo-accent, #c7293f);
+}
+
+.seal-coupon-seal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.seal-coupon-badge-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 0.8cqw, 8px);
+  line-height: 1;
+}
+
+.seal-coupon-brand-icon {
+  display: inline-flex;
+}
+
+.seal-coupon-brand-icon svg {
+  width: clamp(20px, 3.2cqw, 34px);
+  height: auto;
+}
+
+.seal-coupon-offer {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+}
+
+.seal-coupon-offer strong {
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(21px, 4.4cqw, 42px);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.seal-coupon-offer > span {
+  font-family: var(--shop-font-body, inherit);
+  font-size: clamp(13px, 2.7cqw, 26px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.seal-coupon-copy {
+  display: grid;
+  gap: clamp(3px, 0.7cqw, 7px);
+  min-width: 0;
+}
+
+.seal-coupon-kicker {
+  margin: 0;
+  color: inherit;
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(20px, 4cqw, 44px);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.seal-coupon-title {
+  display: -webkit-box;
+  max-width: 9ch;
+  margin: 0;
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(30px, 7cqw, 72px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.seal-coupon-validity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  color: inherit;
+  font-family: var(--shop-font-body, inherit);
+  font-size: clamp(8.5px, 1.1cqw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  opacity: 0.85;
+  text-transform: uppercase;
+}
+
+.seal-coupon-validity strong {
+  font-weight: 800;
+  opacity: 1;
+}
+
+.seal-coupon-perforation {
+  align-self: stretch;
+  width: clamp(2px, 0.35cqw, 3px);
+  margin-block: clamp(16px, 3.8cqw, 34px);
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--combo-paper, #ffffff) 0 7px,
+    transparent 7px 15px
+  );
+  opacity: 0.9;
+}
+
+.seal-coupon-barcode {
+  justify-self: end;
+  width: clamp(24px, 5.4cqw, 60px);
+  height: clamp(76px, 19cqw, 132px);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--combo-paper, #ffffff) 0 2px,
+    transparent 2px 4px,
+    var(--combo-paper, #ffffff) 4px 7px,
+    transparent 7px 9px,
+    var(--combo-paper, #ffffff) 9px 10px,
+    transparent 10px 14px
+  );
+  opacity: 0.92;
+}
+
+@container seal-coupon (max-width: 430px) {
+  .seal-coupon-kicker {
+    font-size: 20px;
+  }
+
+  .seal-coupon-title {
+    font-size: clamp(28px, 8cqw, 44px);
+  }
+
+  .seal-coupon-validity {
+    font-size: 8px;
+    letter-spacing: 0.07em;
+  }
+}

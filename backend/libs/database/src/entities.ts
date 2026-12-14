@@ -186,6 +186,8 @@ export interface DesignSettings {
   offerScope?: 'all' | 'categories';
   offerCategoryIds?: string[];
   offerEndsAt?: string;
+  // Which coupon artwork the storefront paints for the sale.
+  offerDesign?: string;
 
   // Legacy fields kept for rows saved by older builds; new writes use the
   // studio keys above.

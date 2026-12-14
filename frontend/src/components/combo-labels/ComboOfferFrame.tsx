@@ -16,16 +16,37 @@ export function ComboOfferFrame({ percent, className }: ComboLabelProps) {
   return (
     <ComboLabelShell variant="frame" percent={value} className={className}>
       <svg viewBox="0 0 200 228" aria-hidden="true" focusable="false">
-        <rect x="2" y="2" width="196" height="224" rx="35" fill="#ffffff" />
-        <rect x="5" y="5" width="190" height="218" rx="31" fill="#171821" />
-        <rect x="11" y="11" width="178" height="206" rx="26" fill="#f8741c" />
+        <rect
+          x="2"
+          y="2"
+          width="196"
+          height="224"
+          rx="35"
+          fill="var(--combo-paper, #ffffff)"
+        />
+        <rect
+          x="5"
+          y="5"
+          width="190"
+          height="218"
+          rx="31"
+          fill="var(--combo-ink, #171821)"
+        />
+        <rect
+          x="11"
+          y="11"
+          width="178"
+          height="206"
+          rx="26"
+          fill="var(--combo-accent, #f8741c)"
+        />
         <text
           x="100"
           y="52"
           textAnchor="middle"
           fontSize="41"
-          fill="#ffc21a"
-          stroke="#ffc21a"
+          fill="var(--combo-highlight, #ffc21a)"
+          stroke="var(--combo-highlight, #ffc21a)"
           strokeWidth="1.5"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -38,8 +59,8 @@ export function ComboOfferFrame({ percent, className }: ComboLabelProps) {
           y="129"
           textAnchor="middle"
           fontSize="96"
-          fill="#ffffff"
-          stroke="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="2.5"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -48,14 +69,21 @@ export function ComboOfferFrame({ percent, className }: ComboLabelProps) {
         >
           {value}
         </text>
-        <rect x="110" y="124" width="55" height="48" rx="5" fill="#ffc21a" />
+        <rect
+          x="110"
+          y="124"
+          width="55"
+          height="48"
+          rx="5"
+          fill="var(--combo-highlight, #ffc21a)"
+        />
         <text
           x="137.5"
           y="165"
           textAnchor="middle"
           fontSize="48"
-          fill="#171821"
-          stroke="#171821"
+          fill="var(--combo-ink, #171821)"
+          stroke="var(--combo-ink, #171821)"
           strokeWidth="2"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -63,14 +91,19 @@ export function ComboOfferFrame({ percent, className }: ComboLabelProps) {
         >
           %
         </text>
-        <ComboLabelStar cx={24} cy={152} radius={3.5} fill="#ffffff" />
+        <ComboLabelStar
+          cx={24}
+          cy={152}
+          radius={3.5}
+          fill="var(--combo-paper, #ffffff)"
+        />
         <text
           x="71"
           y="163"
           textAnchor="middle"
           fontSize="32.5"
-          fill="#ffffff"
-          stroke="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="1.2"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -78,14 +111,19 @@ export function ComboOfferFrame({ percent, className }: ComboLabelProps) {
         >
           OFF
         </text>
-        <ComboLabelStar cx={177} cy={152} radius={3.5} fill="#ffffff" />
+        <ComboLabelStar
+          cx={177}
+          cy={152}
+          radius={3.5}
+          fill="var(--combo-paper, #ffffff)"
+        />
         <text
           x="100"
           y="207"
           textAnchor="middle"
           fontSize="41"
-          fill="#ffc21a"
-          stroke="#ffc21a"
+          fill="var(--combo-highlight, #ffc21a)"
+          stroke="var(--combo-highlight, #ffc21a)"
           strokeWidth="1.5"
           strokeLinejoin="round"
           paintOrder="stroke"

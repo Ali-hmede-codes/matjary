@@ -13,16 +13,14 @@ import {
 } from 'react';
 import { ArrowUpRight, Images, ShoppingBag, Utensils, X } from 'lucide-react';
 import { CategoryShowcase } from '../../components/CategoryShowcase';
-import { ComboOfferLabel } from '../../components/combo-labels';
 import { CoverEdge } from '../../components/CoverEdge';
 import { OfferBanner } from '../../components/OfferBanner';
+import { SaleCategoryRail } from '../../components/SaleCategoryRail';
 import { StoreCarousel } from '../../components/StoreCarousel';
 import { StoreAvatar } from '../../components/StoreAvatar';
 import { StorePostWall } from '../../components/StorePostWall';
 import { CatalogItems, ShopImage } from '../../components/catalog';
 import {
-  comboLabelAt,
-  offerCoversCategory,
   resolveCategoryLayout,
   shopOffer,
   type StoreDesign,
@@ -176,6 +174,7 @@ export function DesignPreviewStage({
         </section>
 
         <OfferBanner
+          key={design.offerDesign}
           design={design}
           restaurant={presentation.restaurant}
           cartEnabled={store.enableCart !== false}
@@ -187,6 +186,11 @@ export function DesignPreviewStage({
         <StoreCarousel images={store.carouselImageKeys} shopName={store.name} />
 
         <div className="shop-content">
+          <SaleCategoryRail
+            groups={groups}
+            offer={liveOffer}
+            shopSlug={store.slug}
+          />
           {tabs.length === 0 ? (
             <div className="shop-inline-state" role="status">
               <h2>Both sections are turned off.</h2>
@@ -303,7 +307,7 @@ export function DesignPreviewStage({
                           />
                         )}
                         <div className="shop-menu-sections">
-                          {sections.map(({ group, layout, items }, index) => (
+                          {sections.map(({ group, layout, items }) => (
                             <section
                               className="shop-menu-section"
                               key={group.key}
@@ -318,18 +322,6 @@ export function DesignPreviewStage({
                                     {items.length}{' '}
                                     {items.length === 1 ? 'item' : 'items'}
                                   </span>
-                                  {liveOffer &&
-                                    design.categoryIndexStyle === 'chips' &&
-                                    offerCoversCategory(
-                                      liveOffer,
-                                      group.key,
-                                    ) && (
-                                      <ComboOfferLabel
-                                        variant={comboLabelAt(index)}
-                                        percent={liveOffer.percent}
-                                        className="shop-menu-sale"
-                                      />
-                                    )}
                                 </h3>
                                 <span
                                   className="shop-menu-section-link"

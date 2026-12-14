@@ -199,6 +199,29 @@ export const shopOfferTitleLimit = 48;
 export const shopOfferNoteLimit = 120;
 export const shopOfferCategoryLimit = 200;
 
+// The sale banner's visual design. `ticket` is the original cream ticket;
+// `shopping` is the white-stub coupon; `seal` is the rounded coupon with a
+// wavy discount seal and barcode. The saved key only chooses the artwork.
+export const offerDesigns = ['ticket', 'shopping', 'seal'] as const;
+export type OfferDesign = (typeof offerDesigns)[number];
+export const offerDesignInfo: Record<
+  OfferDesign,
+  { label: string; hint: string }
+> = {
+  ticket: {
+    label: 'Sale ticket',
+    hint: 'Cream paper ticket with a discount stub.',
+  },
+  shopping: {
+    label: 'Shopping coupon',
+    hint: 'A white savings stub beside a bold coupon body.',
+  },
+  seal: {
+    label: 'Coupon seal',
+    hint: 'Rounded ticket with a wavy discount seal and barcode.',
+  },
+};
+
 // The sticker pack used to mark sale categories. These keys mirror the six
 // Combo Offer label components and cycle in this order through the category
 // directory, so labels stay consistent across the shop page and section pages.
@@ -251,6 +274,7 @@ export interface DesignSettingsInput {
   offerScope?: string | null;
   offerCategoryIds?: string[] | null;
   offerEndsAt?: string | null;
+  offerDesign?: string | null;
   showProductImages?: boolean | null;
   showProductDescriptions?: boolean | null;
 }
@@ -281,6 +305,7 @@ export interface StoreDesign {
   offerScope: ShopOfferScope;
   offerCategoryIds: string[];
   offerEndsAt: string;
+  offerDesign: OfferDesign;
   showProductImages: boolean;
   showProductDescriptions: boolean;
 }
@@ -800,6 +825,7 @@ export const defaultDesign: StoreDesign = {
   offerScope: 'all',
   offerCategoryIds: [],
   offerEndsAt: '',
+  offerDesign: 'ticket',
   showProductImages: true,
   showProductDescriptions: true,
 };
@@ -828,6 +854,7 @@ export function hasSavedDesign(settings?: unknown): boolean {
     typeof value.accentLayout === 'string' ||
     typeof value.rhythm === 'string' ||
     typeof value.categoryIndexStyle === 'string' ||
+    typeof value.offerDesign === 'string' ||
     typeof value.offerEnabled === 'boolean' ||
     Array.isArray(value.categoryLayouts)
   );
@@ -979,6 +1006,7 @@ export function normalizeDesign(
     offerScope: raw.offerScope === 'categories' ? 'categories' : 'all',
     offerCategoryIds: offerCategorySelection(raw.offerCategoryIds),
     offerEndsAt: normalizedOfferEndsAt(raw.offerEndsAt),
+    offerDesign: pick(raw.offerDesign, offerDesigns, defaultDesign.offerDesign),
     showProductImages: raw.showProductImages !== false,
     showProductDescriptions: raw.showProductDescriptions !== false,
   };
@@ -1037,9 +1065,106 @@ export function comboLabelAt(index: number): ComboLabelVariant {
   return comboLabelVariants[position % comboLabelVariants.length]!;
 }
 
+function hexToHsl(value: string): { h: number; s: number; l: number } | null {
+  const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/iu.exec(value.trim());
+  if (!match) return null;
+  const red = Number.parseInt(match[1]!, 16) / 255;
+  const green = Number.parseInt(match[2]!, 16) / 255;
+  const blue = Number.parseInt(match[3]!, 16) / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const lightness = (max + min) / 2;
+  const delta = max - min;
+  if (delta === 0) return { h: 0, s: 0, l: lightness };
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  let hue: number;
+  if (max === red) hue = ((green - blue) / delta) % 6;
+  else if (max === green) hue = (blue - red) / delta + 2;
+  else hue = (red - green) / delta + 4;
+  return { h: (hue * 60 + 360) % 360, s: saturation, l: lightness };
+}
+
+function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const h = ((hue % 360) + 360) % 360;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  if (h < 60) {
+    red = chroma;
+    green = x;
+  } else if (h < 120) {
+    red = x;
+    green = chroma;
+  } else if (h < 180) {
+    green = chroma;
+    blue = x;
+  } else if (h < 240) {
+    green = x;
+    blue = chroma;
+  } else if (h < 300) {
+    red = x;
+    blue = chroma;
+  } else {
+    red = chroma;
+    blue = x;
+  }
+  const offset = lightness - chroma / 2;
+  const channel = (value: number) =>
+    Math.round(Math.min(1, Math.max(0, value + offset)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(red)}${channel(green)}${channel(blue)}`;
+}
+
+/**
+ * Retint the Combo Offer sticker pack from the shop's own brand and palette.
+ * The artwork needs two heading colours plus an ink and paper pair to keep its
+ * layout readable, so the hues come from the shop while lightness is clamped
+ * to a legible range instead of copying a sensitive brand color verbatim.
+ */
+export function saleLabelTheme(
+  primary: string,
+  palette?: DesignPalette,
+): Record<string, string> {
+  const brand = hexToHsl(primary) ?? { h: 160, s: 0.36, l: 0.23 };
+  const accent = hexToHsl(
+    palette ? paletteTokens[palette].accent : '#ffc21a',
+  ) ?? { h: 42, s: 0.95, l: 0.56 };
+  const surface = palette ? paletteTokens[palette].surface : '#ffffff';
+  const boost = (value: number, floor: number) =>
+    value < 0.08 ? value : Math.max(value, Math.min(0.95, floor));
+  return {
+    '--combo-accent': hslToHex(brand.h, boost(brand.s, 0.55), 0.32),
+    '--combo-highlight': hslToHex(accent.h, boost(accent.s, 0.6), 0.64),
+    // A nearly black ink with a hint of the brand hue; this keeps white text
+    // readable on every palette, including the dark "night" preset.
+    '--combo-ink': hslToHex(brand.h, brand.s < 0.08 ? 0 : 0.28, 0.1),
+    // Light palettes re-use their warm paper tone; dark ones keep pure white.
+    '--combo-paper': contrastColor(surface) === '#17231e' ? surface : '#ffffff',
+  };
+}
+
 /** The coupon's big title: the owner's line, or the designed default. */
 export function offerHeadline(offer: ShopOffer): string {
   return offer.title || 'Discount coupon';
+}
+
+/**
+ * The word each banner design prints in its big headline slot. The owner's
+ * custom title wins; without one, each template keeps its own reference copy
+ * instead of showing the ticket's generic "Discount coupon" everywhere.
+ */
+export function offerDesignTitle(
+  offer: ShopOffer,
+  design: OfferDesign,
+  restaurant: boolean,
+): string {
+  if (offer.title) return offer.title;
+  if (design === 'shopping') return 'Coupon';
+  if (design === 'seal') return restaurant ? 'Food & drink' : 'Shop & save';
+  return offerHeadline(offer);
 }
 
 /**
@@ -1124,6 +1249,7 @@ export function designWithPreset(
     offerCategoryIds:
       current?.offerCategoryIds ?? defaultDesign.offerCategoryIds,
     offerEndsAt: current?.offerEndsAt ?? defaultDesign.offerEndsAt,
+    offerDesign: current?.offerDesign ?? defaultDesign.offerDesign,
     showProductImages: current?.showProductImages ?? true,
     showProductDescriptions: current?.showProductDescriptions ?? true,
   };

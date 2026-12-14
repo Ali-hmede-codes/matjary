@@ -22,24 +22,31 @@ export function ComboOfferDiamond({ percent, className }: ComboLabelProps) {
         <g filter={`url(#${outline})`}>
           <path
             d="M103 24 Q120 6 137 24 L223 107 Q236 120 223 133 L137 224 Q120 241 103 224 L17 133 Q4 120 17 107 Z"
-            fill="#171821"
+            fill="var(--combo-ink, #171821)"
           />
           <path
             d="M120 38 L210 116 L123 218 L30 116 Z"
             fill="none"
-            stroke="#ffffff"
+            stroke="var(--combo-paper, #ffffff)"
             strokeWidth="2.4"
             strokeLinejoin="round"
           />
-          <rect x="2" y="52" width="236" height="50" rx="17" fill="#171821" />
+          <rect
+            x="2"
+            y="52"
+            width="236"
+            height="50"
+            rx="17"
+            fill="var(--combo-ink, #171821)"
+          />
         </g>
         <text
           x="120"
           y="91"
           textAnchor="middle"
           fontSize="41"
-          fill="#ffc21a"
-          stroke="#171821"
+          fill="var(--combo-highlight, #ffc21a)"
+          stroke="var(--combo-ink, #171821)"
           strokeWidth="6"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -52,7 +59,7 @@ export function ComboOfferDiamond({ percent, className }: ComboLabelProps) {
           y="131"
           textAnchor="middle"
           fontSize="38"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.03em"
         >
           OFFER
@@ -62,7 +69,7 @@ export function ComboOfferDiamond({ percent, className }: ComboLabelProps) {
           y="166"
           textAnchor="middle"
           fontSize="38"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.03em"
         >
           {value}%
@@ -72,7 +79,7 @@ export function ComboOfferDiamond({ percent, className }: ComboLabelProps) {
           y="192"
           textAnchor="middle"
           fontSize="23"
-          fill="#f8741c"
+          fill="var(--combo-accent, #f8741c)"
           letterSpacing="0.02em"
         >
           OFF

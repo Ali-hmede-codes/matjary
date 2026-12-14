@@ -55,7 +55,7 @@ export function useComboLabelId(prefix: string): string {
   return `combo-${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/gu, '')}`;
 }
 
-/** The white sticker outline shared by the irregular label shapes. */
+/** The sticker outline shared by the irregular label shapes. */
 export function ComboLabelOutline({
   id,
   radius = 3.2,
@@ -78,7 +78,7 @@ export function ComboLabelOutline({
         radius={radius}
         result="expanded"
       />
-      <feFlood floodColor="#ffffff" result="white" />
+      <feFlood floodColor="var(--combo-paper, #ffffff)" result="white" />
       <feComposite in="white" in2="expanded" operator="in" result="outline" />
       <feMerge>
         <feMergeNode in="outline" />
@@ -92,7 +92,7 @@ export function ComboLabelStar({
   cx,
   cy,
   radius,
-  fill = '#ffc21a',
+  fill = 'var(--combo-highlight, #ffc21a)',
 }: {
   cx: number;
   cy: number;

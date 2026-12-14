@@ -876,6 +876,54 @@
   gap: 6px;
   padding-top: 18px;
 }
+.design-offer-designs {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.design-offer-designs legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--panel-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.design-offer-design-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.panel-app .design-offer-design-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.panel-app .design-offer-design-option.is-selected {
+  border-color: var(--panel-green);
+  background: #eef4ee;
+}
+.panel-app .design-offer-design-option input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.panel-app .design-offer-design-option > span {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.panel-app .design-offer-design-option small {
+  color: var(--panel-muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.35;
+}
 .panel-app .design-offer-preset {
   min-height: 0;
   padding: 5px 10px;

@@ -19,8 +19,8 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           width="120"
           height="48"
           rx="18"
-          fill="#f8741c"
-          stroke="#ffffff"
+          fill="var(--combo-accent, #f8741c)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="4"
         />
         <rect
@@ -29,8 +29,8 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           width="120"
           height="48"
           rx="18"
-          fill="#f8741c"
-          stroke="#ffffff"
+          fill="var(--combo-accent, #f8741c)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="4"
         />
         <text
@@ -38,7 +38,7 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           y="41"
           textAnchor="middle"
           fontSize="27"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.04em"
         >
           COMBO
@@ -48,7 +48,7 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           y="41"
           textAnchor="middle"
           fontSize="27"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.04em"
         >
           OFFER
@@ -59,8 +59,8 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           textAnchor="middle"
           fontSize="98"
           fontStyle="italic"
-          fill="#171821"
-          stroke="#171821"
+          fill="var(--combo-ink, #171821)"
+          stroke="var(--combo-ink, #171821)"
           strokeWidth="22"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -74,8 +74,8 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           textAnchor="middle"
           fontSize="98"
           fontStyle="italic"
-          fill="#ffc21a"
-          stroke="#171821"
+          fill="var(--combo-highlight, #ffc21a)"
+          stroke="var(--combo-ink, #171821)"
           strokeWidth="14"
           strokeLinejoin="round"
           paintOrder="stroke"
@@ -89,8 +89,8 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           width="104"
           height="50"
           rx="23"
-          fill="#f8741c"
-          stroke="#ffffff"
+          fill="var(--combo-accent, #f8741c)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="4.5"
         />
         <text
@@ -98,7 +98,7 @@ export function ComboOfferStack({ percent, className }: ComboLabelProps) {
           y="190"
           textAnchor="middle"
           fontSize="29"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="0.04em"
         >
           OFF

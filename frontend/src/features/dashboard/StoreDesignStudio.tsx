@@ -42,7 +42,9 @@ import {
   hasSavedDesign,
   heroChoices,
   normalizeDesign,
-  offerHeadline,
+  offerDesignInfo,
+  offerDesigns,
+  offerDesignTitle,
   offerNote,
   paletteChoices,
   postLayoutInfo,
@@ -445,12 +447,15 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   });
   const categories = categoryQuery.data?.items;
   const categoryList = categories ?? EMPTY_CATEGORIES;
-  // The shop's real sections are what a custom design gives a layout to. They
-  // are painted with sample items in the preview, so this stays a client-side
-  // design choice: the API only stores the small category-id → layout map.
-  const customCategories = useMemo(
-    () => (custom ? categories : undefined),
-    [custom, categories],
+  // The shop's real sections are what a custom design gives a layout to. A
+  // category-scoped sale also needs those live ids, otherwise its preview
+  // labels and sale rail could not match the selected categories.
+  const previewCategories = useMemo(
+    () =>
+      custom || (design.offerEnabled && design.offerScope === 'categories')
+        ? categories
+        : undefined,
+    [custom, categories, design.offerEnabled, design.offerScope],
   );
   const overriddenIds = useMemo(
     () => new Set(design.categoryLayouts.map((entry) => entry.categoryId)),
@@ -492,7 +497,11 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     categoryIds: design.offerCategoryIds,
     endsAt: design.offerEndsAt || null,
   };
-  const headlinePlaceholder = offerHeadline(offerPlaceholder);
+  const headlinePlaceholder = offerDesignTitle(
+    offerPlaceholder,
+    design.offerDesign,
+    preview.restaurant,
+  );
   const notePlaceholder = offerNote(offerPlaceholder, cartEnabled);
   const typography = typographyChoices();
   const palettes = paletteChoices();
@@ -1198,6 +1207,30 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                       the coupon and the cart discount stop after that day.
                     </p>
                   </div>
+                  <fieldset className="design-offer-designs">
+                    <legend>Coupon design</legend>
+                    <div className="design-offer-design-options">
+                      {offerDesigns.map((option) => (
+                        <label
+                          key={option}
+                          className={`design-offer-design-option ${
+                            design.offerDesign === option ? 'is-selected' : ''
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="offer-design"
+                            checked={design.offerDesign === option}
+                            onChange={() => update({ offerDesign: option })}
+                          />
+                          <span>
+                            <strong>{offerDesignInfo[option].label}</strong>
+                            <small>{offerDesignInfo[option].hint}</small>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   <div
                     className="design-offer-preview"
                     style={preview.theme as CSSProperties}
@@ -1215,6 +1248,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                       </p>
                     ) : (
                       <OfferBanner
+                        key={design.offerDesign}
                         design={design}
                         restaurant={preview.restaurant}
                         cartEnabled={cartEnabled}
@@ -1241,7 +1275,8 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                       </div>
                       <p className="panel-muted">
                         Discounted categories wear one of these six Combo Offer
-                        labels. They follow the category order and share the
+                        labels. They follow the category order, take their
+                        colors from your shop brand and palette, and share the
                         same sale percentage as the coupon.
                       </p>
                     </div>
@@ -1560,7 +1595,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                 store={store}
                 design={design}
                 compact
-                categories={customCategories}
+                categories={previewCategories}
               />
             </Suspense>
           </div>
@@ -1623,7 +1658,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           <DesignPreviewDialog
             store={store}
             design={design}
-            categories={customCategories}
+            categories={previewCategories}
             dirty={dirty}
             busy={busy}
             error={error}

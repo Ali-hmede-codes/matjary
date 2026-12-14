@@ -1,9 +1,10 @@
 /* The six Combo Offer category stickers.
-   They are reference illustrations rather than theme tokens: the saturated
-   orange/yellow/navy pack must stay recognizable on any shop photo, so the
-   colours are fixed and only the percentage and the parent-supplied width
-   change. A drop shadow (not a border) lifts the white sticker edge off the
-   category picture without painting a rectangle around irregular shapes. */
+   Their shapes and type stay constant while the four colors come from the
+   shop theme (--combo-accent/highlight/ink/paper, derived by saleLabelTheme).
+   That keeps the pack recognizable on a photo while matching each shop's
+   brand automatically; the fallbacks are the original reference colors for
+   standalone previews. A drop shadow lifts the sticker edge off the picture
+   without painting a rectangle around irregular shapes. */
 .combo-label {
   display: block;
   width: 100%;

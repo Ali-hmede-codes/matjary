@@ -1,0 +1,220 @@
+/* Shopping coupon: the white, vertically-set stub and the bold colored body
+   from the Canva reference. The cuts on both edges are real transparent holes
+   (masked away) so the shop background shows through, not painted circles. */
+.shopping-coupon {
+  container-name: shopping-coupon;
+  container-type: inline-size;
+  direction: ltr;
+  overflow: hidden;
+  border-radius: clamp(3px, 0.6cqw, 8px);
+  filter: drop-shadow(0 18px 28px rgb(12 14 22 / 32%));
+}
+
+.shopping-coupon-ticket {
+  --shopping-notch-big: clamp(12px, 2cqw, 20px);
+  --shopping-notch-small: clamp(3px, 0.55cqw, 5px);
+  --shopping-notch-step: clamp(11px, 1.7cqw, 16px);
+  display: grid;
+  grid-template-columns: clamp(96px, 26cqw, 186px) minmax(0, 1fr);
+  min-height: clamp(168px, 24cqw, 236px);
+  overflow: hidden;
+  background: var(--combo-accent, #c7293f);
+  color: var(--combo-paper, #ffffff);
+  -webkit-mask:
+    radial-gradient(
+        circle at 0 50%,
+        #0000 0 var(--shopping-notch-big),
+        #000 calc(var(--shopping-notch-big) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 50%,
+        #0000 0 var(--shopping-notch-big),
+        #000 calc(var(--shopping-notch-big) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(
+        circle at 0 0,
+        #0000 0 var(--shopping-notch-small),
+        #000 calc(var(--shopping-notch-small) + 0.5px)
+      )
+      0 0 / 100% var(--shopping-notch-step) repeat-y,
+    radial-gradient(
+        circle at 100% 0,
+        #0000 0 var(--shopping-notch-small),
+        #000 calc(var(--shopping-notch-small) + 0.5px)
+      )
+      0 0 / 100% var(--shopping-notch-step) repeat-y;
+  mask:
+    radial-gradient(
+        circle at 0 50%,
+        #0000 0 var(--shopping-notch-big),
+        #000 calc(var(--shopping-notch-big) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 50%,
+        #0000 0 var(--shopping-notch-big),
+        #000 calc(var(--shopping-notch-big) + 0.5px)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(
+        circle at 0 0,
+        #0000 0 var(--shopping-notch-small),
+        #000 calc(var(--shopping-notch-small) + 0.5px)
+      )
+      0 0 / 100% var(--shopping-notch-step) repeat-y,
+    radial-gradient(
+        circle at 100% 0,
+        #0000 0 var(--shopping-notch-small),
+        #000 calc(var(--shopping-notch-small) + 0.5px)
+      )
+      0 0 / 100% var(--shopping-notch-step) repeat-y;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.shopping-coupon-stub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.8cqw, 10px);
+  min-width: 0;
+  padding: clamp(12px, 2.2cqw, 22px) clamp(4px, 1.1cqw, 14px);
+  border-inline-end: 2px dotted
+    color-mix(in srgb, var(--combo-accent, #c7293f) 62%, transparent);
+  background: var(--combo-paper, #ffffff);
+  color: var(--combo-ink, #171821);
+}
+
+.shopping-coupon-stub-label,
+.shopping-coupon-percent {
+  display: block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+.shopping-coupon-stub-label {
+  font-family: var(--shop-font-body, inherit);
+  font-size: clamp(8px, 1.05cqw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.shopping-coupon-percent {
+  color: transparent;
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(50px, 9.4cqw, 110px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: clamp(1.2px, 0.2cqw, 2.2px) var(--combo-accent, #c7293f);
+}
+
+.shopping-coupon-body {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(6px, 1.1cqw, 13px);
+  min-width: 0;
+  padding: clamp(14px, 2.4cqw, 28px) clamp(14px, 3cqw, 48px);
+  text-align: center;
+}
+
+.shopping-coupon-brand {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--shop-font-body, inherit);
+  font-size: clamp(9px, 1.1cqw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  opacity: 0.86;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.shopping-coupon-title {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(36px, 9.6cqw, 104px);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transform: scaleX(0.84);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.shopping-coupon-validity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 6px;
+  margin: 0;
+  color: inherit;
+  font-family: var(--shop-font-body, inherit);
+  font-size: clamp(9px, 1.05cqw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  opacity: 0.88;
+  text-transform: uppercase;
+}
+
+.shopping-coupon-validity strong {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 1;
+}
+
+@container shopping-coupon (max-width: 480px) {
+  .shopping-coupon-ticket {
+    grid-template-columns: 94px minmax(0, 1fr);
+    min-height: 160px;
+  }
+
+  .shopping-coupon-stub {
+    padding: 10px 4px;
+  }
+
+  .shopping-coupon-stub-label {
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+
+  .shopping-coupon-percent {
+    font-size: clamp(46px, 11cqw, 66px);
+  }
+
+  .shopping-coupon-body {
+    gap: 5px;
+    padding: 12px 12px;
+  }
+
+  .shopping-coupon-brand {
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+
+  .shopping-coupon-validity {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+}

@@ -28,6 +28,7 @@ const STRING_KEYS = [
   'thirdLayout',
   'rhythm',
   'categoryIndexStyle',
+  'offerDesign',
 ] as const;
 
 const BOOLEAN_KEYS = [

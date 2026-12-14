@@ -13,6 +13,7 @@ import {
   DESIGN_CATALOG_LAYOUT_KEYS,
   DESIGN_CATEGORY_INDEX_STYLE_KEYS,
   DESIGN_COVER_SHAPE_KEYS,
+  DESIGN_OFFER_DESIGN_KEYS,
   DESIGN_POST_LAYOUT_KEYS,
   DESIGN_RHYTHM_KEYS,
   DESIGN_TEMPLATE_KEYS,
@@ -57,6 +58,7 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
       offerScope: 'categories',
       offerCategoryIds: [categoryA, categoryB],
       offerEndsAt: '2026-07-24',
+      offerDesign: 'shopping',
       categoryLayouts: [{ categoryId: categoryA, layout: 'menu' }],
     }).length,
     0,
@@ -102,6 +104,7 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
     { offerCategoryIds: Array.from({ length: 201 }, () => categoryA) },
     { offerEndsAt: 'July 24' },
     { offerEndsAt: '' },
+    { offerDesign: 'rounded' },
     { unexpectedKnob: true },
   ])
     assert.ok(designErrors(value).length > 0, JSON.stringify(value));
@@ -144,6 +147,10 @@ test('store design vocabulary stays aligned across layouts', () => {
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('compact'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('banner'));
   assert.ok(DESIGN_CATEGORY_INDEX_STYLE_KEYS.includes('chips'));
+  assert.ok(DESIGN_OFFER_DESIGN_KEYS.includes('ticket'));
+  assert.ok(DESIGN_OFFER_DESIGN_KEYS.includes('shopping'));
+  assert.ok(DESIGN_OFFER_DESIGN_KEYS.includes('seal'));
+  assert.equal(DESIGN_OFFER_DESIGN_KEYS.length, 3);
   assert.ok(DESIGN_RHYTHM_KEYS.includes('custom'));
   assert.equal(DESIGN_RHYTHM_KEYS.length, 4);
 });
@@ -221,6 +228,9 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
   );
   assert.equal(storedDesignSettings(null, []), null);
   assert.equal(storedDesignSettings(undefined, null), null);
+  assert.deepEqual(storedDesignSettings({ offerDesign: 'seal' }, []), {
+    offerDesign: 'seal',
+  });
   // An empty object is a valid reset, not a null save.
   assert.deepEqual(storedDesignSettings({}, []), {});
   // A category sale keeps only the owner's live categories, and a real

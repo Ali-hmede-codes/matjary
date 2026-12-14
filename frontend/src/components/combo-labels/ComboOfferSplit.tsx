@@ -20,8 +20,8 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
           width="194"
           height="50"
           rx="19"
-          fill="#f8741c"
-          stroke="#ffffff"
+          fill="var(--combo-accent, #f8741c)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="4"
         />
         <text
@@ -29,7 +29,7 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
           y="43"
           textAnchor="middle"
           fontSize="33"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.05em"
         >
           COMBO
@@ -40,8 +40,8 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
           width="198"
           height="56"
           rx="20"
-          fill="#171821"
-          stroke="#ffffff"
+          fill="var(--combo-ink, #171821)"
+          stroke="var(--combo-paper, #ffffff)"
           strokeWidth="4"
         />
         <text
@@ -49,7 +49,7 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
           y="103"
           textAnchor="middle"
           fontSize="43"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.05em"
         >
           Offer
@@ -59,7 +59,7 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
           y="150"
           textAnchor="middle"
           fontSize="16.5"
-          fill="#171821"
+          fill="var(--combo-ink, #171821)"
           letterSpacing="0.04em"
         >
           LIMITED TIME
@@ -71,8 +71,8 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
             textAnchor="middle"
             fontSize="68"
             fontStyle="italic"
-            fill="#ffffff"
-            stroke="#ffffff"
+            fill="var(--combo-paper, #ffffff)"
+            stroke="var(--combo-paper, #ffffff)"
             strokeWidth="22"
             strokeLinejoin="round"
             paintOrder="stroke"
@@ -86,8 +86,8 @@ export function ComboOfferSplit({ percent, className }: ComboLabelProps) {
             textAnchor="middle"
             fontSize="68"
             fontStyle="italic"
-            fill="#ffc21a"
-            stroke="#f8741c"
+            fill="var(--combo-highlight, #ffc21a)"
+            stroke="var(--combo-accent, #f8741c)"
             strokeWidth="10"
             strokeLinejoin="round"
             paintOrder="stroke"

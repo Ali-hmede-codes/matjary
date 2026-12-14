@@ -14,14 +14,14 @@ export function ComboOfferCircle({ percent, className }: ComboLabelProps) {
   return (
     <ComboLabelShell variant="circle" percent={value} className={className}>
       <svg viewBox="0 0 220 220" aria-hidden="true" focusable="false">
-        <circle cx="110" cy="110" r="108" fill="#ffffff" />
-        <circle cx="110" cy="110" r="102" fill="#171821" />
+        <circle cx="110" cy="110" r="108" fill="var(--combo-paper, #ffffff)" />
+        <circle cx="110" cy="110" r="102" fill="var(--combo-ink, #171821)" />
         <circle
           cx="110"
           cy="110"
           r="86"
           fill="none"
-          stroke="#f8741c"
+          stroke="var(--combo-accent, #f8741c)"
           strokeWidth="5"
         />
         <ComboLabelStar cx={83} cy={42} radius={7} />
@@ -32,7 +32,7 @@ export function ComboOfferCircle({ percent, className }: ComboLabelProps) {
           y="72"
           textAnchor="middle"
           fontSize="25"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.03em"
         >
           COMBO
@@ -42,7 +42,7 @@ export function ComboOfferCircle({ percent, className }: ComboLabelProps) {
           y="104"
           textAnchor="middle"
           fontSize="40"
-          fill="#ffc21a"
+          fill="var(--combo-highlight, #ffc21a)"
           letterSpacing="-0.05em"
         >
           OFFER
@@ -52,7 +52,7 @@ export function ComboOfferCircle({ percent, className }: ComboLabelProps) {
           y="145"
           textAnchor="middle"
           fontSize="52"
-          fill="#ffffff"
+          fill="var(--combo-paper, #ffffff)"
           letterSpacing="-0.06em"
         >
           {value}%
@@ -62,7 +62,7 @@ export function ComboOfferCircle({ percent, className }: ComboLabelProps) {
           y="177"
           textAnchor="middle"
           fontSize="28"
-          fill="#f8741c"
+          fill="var(--combo-accent, #f8741c)"
           letterSpacing="0.02em"
         >
           OFF

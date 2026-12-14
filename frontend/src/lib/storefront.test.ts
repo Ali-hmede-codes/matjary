@@ -408,6 +408,9 @@ test('a saved design paints the shop while unsaved shops keep the legacy look', 
   assert.match(themed.theme['--shop-font-display'] ?? '', /serif/u);
   // The owner's brand colour always drives buttons, not the preset.
   assert.equal(themed.theme['--brand-primary'], '#123456');
+  // Sale labels retint from the same brand and palette as the shop.
+  assert.match(themed.theme['--combo-accent'] ?? '', /^#[\da-f]{6}$/iu);
+  assert.match(themed.theme['--combo-highlight'] ?? '', /^#[\da-f]{6}$/iu);
   assert.equal(themed.design?.template, 'boutique');
   assert.equal(
     storePresentation({ storeType: 'ecommerce', brandColor: null }).design,

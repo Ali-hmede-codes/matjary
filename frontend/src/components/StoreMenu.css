@@ -149,15 +149,6 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-/* Classic category chips have no cards, so the category's live Combo Offer
-   sticker sits beside the section heading instead. It is pointer-transparent
-   and only as large as a label, leaving the title and count in charge. */
-.combo-label.shop-menu-sale {
-  flex: 0 0 auto;
-  align-self: center;
-  width: clamp(50px, 5.6vw, 64px);
-  margin-inline-start: 2px;
-}
 /* Sections preview ten items; this pill reveals the rest in place. */
 .shop-menu-more {
   display: flex;
