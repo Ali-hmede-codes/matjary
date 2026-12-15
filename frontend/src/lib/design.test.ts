@@ -24,6 +24,7 @@ import {
   offerDesignTitle,
   offerHeadline,
   offerCoversCategory,
+  offerIsCategoryScoped,
   offerNote,
   offerScopeLabel,
   offerValidUntil,
@@ -545,6 +546,11 @@ test('sale labels cover only the categories in the live sale', () => {
   assert.equal(offerCoversCategory(wholeShop, undefined), true);
   assert.equal(offerCoversCategory(wholeShop, categoryB), true);
   assert.equal(offerCoversCategory(null, categoryA), false);
+  // Only a category-scoped sale lists categories above the shop tabs; an
+  // all-shop sale would otherwise print the entire catalogue under that title.
+  assert.equal(offerIsCategoryScoped(categorySale), true);
+  assert.equal(offerIsCategoryScoped(wholeShop), false);
+  assert.equal(offerIsCategoryScoped(null), false);
 
   // The six label designs rotate in a stable order across category positions.
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(comboLabelAt), comboLabelVariants);

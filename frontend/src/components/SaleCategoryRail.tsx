@@ -2,6 +2,7 @@ import { useId } from 'react';
 import {
   comboLabelAt,
   offerCoversCategory,
+  offerIsCategoryScoped,
   type ShopOffer,
 } from '../lib/design.ts';
 import {
@@ -19,7 +20,9 @@ import './SaleCategoryRail.css';
  * The catalogue lives inside the Shop tab, while many shops open on Posts.
  * Without this row a shopper can miss the sale labels entirely until they
  * switch tabs, so the discounted categories (and their labels) stay one tap
- * away above the tabs. It only ever lists categories the sale actually covers.
+ * away above the tabs. Only a categories-scoped sale gets this row: an
+ * all-shop sale already covers everything, so listing the whole catalogue as
+ * "Categories in the sale" would be redundant and misleading.
  */
 export function SaleCategoryRail({
   groups,
@@ -31,7 +34,7 @@ export function SaleCategoryRail({
   shopSlug: string;
 }) {
   const headingId = useId();
-  if (!offer) return null;
+  if (!offerIsCategoryScoped(offer)) return null;
   const saleGroups = groups
     .map((group, index) => ({ group, index }))
     .filter(({ group }) => offerCoversCategory(offer, group.key));

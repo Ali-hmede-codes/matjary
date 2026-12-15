@@ -1059,6 +1059,17 @@ export function offerCoversCategory(
   return Boolean(categoryId && offer.categoryIds.includes(categoryId));
 }
 
+/**
+ * A categories-scoped sale gets the "Categories in the sale" shortcut rail.
+ * An all-shop sale covers the whole catalogue, so listing every category there
+ * would be redundant; the coupon's "All items" scope line is enough.
+ */
+export function offerIsCategoryScoped(
+  offer: ShopOffer | null | undefined,
+): offer is ShopOffer & { scope: 'categories' } {
+  return Boolean(offer && offer.scope === 'categories');
+}
+
 /** Pick one of the six labels by the category's place in the directory. */
 export function comboLabelAt(index: number): ComboLabelVariant {
   const position = Number.isInteger(index) && index >= 0 ? index : 0;
