@@ -36,8 +36,8 @@ function GradientCard({
           ariaLabel={`Open ${product.name}`}
         >
           <ShopImage value={product.imageKeys?.[0]} alt={product.name} />
-          {/* The reference's colour wash: a silvery haze above a lime-tinted
-              gradient that grows toward the bottom of the photo. */}
+          {/* The reference's colour wash: a silvery haze above a gradient
+              that glows in the shop's own brand colour toward the bottom. */}
           <span className="shop-tint-wash" aria-hidden="true" />
           {/* A decorative open mark like the reference's glass corner control.
               It lives inside the photo link, so it adds no extra tab stop. */}
@@ -102,7 +102,7 @@ function GradientGrid({ products, cart, shopSlug, lbpRate }: CatalogGridProps) {
 }
 
 /**
- * Gradient card: a white rounded photo card with a coloured wash fading into
+ * Glow design: a white rounded photo card with the shop colour glowing through
  * the image, then the product name, price/category line and a dark pill buy
  * button. The saved key stays `stacked` so shops that picked this layout keep
  * it after the stack layers were replaced by the contact-card composition.

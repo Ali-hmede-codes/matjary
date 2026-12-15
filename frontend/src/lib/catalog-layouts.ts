@@ -226,8 +226,8 @@ export const catalogLayoutInfo: Record<CatalogLayout, CatalogLayoutInfo> = {
     ratio: '1:1',
   },
   stacked: {
-    label: 'Gradient card',
-    hint: 'A white photo card with a colour wash fading into the image.',
+    label: 'Glow design',
+    hint: 'A white photo card with your shop colour glowing through the photo.',
     ratio: '1:1',
   },
 };

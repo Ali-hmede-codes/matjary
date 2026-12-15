@@ -1,4 +1,4 @@
-/* Styles for the gradient-card grid; imported by storefront.css with the
+/* Styles for the Glow design grid; imported by storefront.css with the
    other grids. The saved layout key is `stacked`, but the design is now the
    single white photo card from the contact-card reference, adapted for a
    product: photo with a colour wash, name, price and category, dark add pill. */
@@ -12,9 +12,9 @@
   animation-delay: var(--shop-tile-delay, 0ms);
 }
 .shop-tint-card {
-  /* The lime wash from the reference card. Keeping it in one place makes the
-     wash easy to retheme without touching the gradient geometry. */
-  --shop-tint-glow: #b9e35b;
+  /* The glow follows the shop's brand colour, so changing the brand in the
+     design studio also changes the light in the photo. */
+  --shop-tint-glow: var(--brand-primary, #254e40);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -57,26 +57,28 @@
 .shop-tint-card.is-unavailable .shop-tint-art .shop-image > img {
   filter: saturate(0.42);
 }
-/* A neutral silver haze at the top flows into the reference's lime at the
-   foot, with a soft bloom from the bottom corner. The card's own surface and
-   ink stay untouched, so only the photo carries the wash. */
+/* A neutral silver haze at the top flows into the shop colour at the foot.
+   Color blending recolours the photo in the brand hue while keeping the
+   product's own light and detail, so dark brand colours still glow instead of
+   turning the image muddy. Only the photo carries the wash. */
 .shop-tint-wash {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(
-      115% 88% at 16% 100%,
-      color-mix(in srgb, var(--shop-tint-glow) 84%, transparent) 0%,
-      transparent 64%
+    linear-gradient(
+      180deg,
+      rgb(200 206 200 / 0.28) 0%,
+      rgb(200 206 200 / 0.08) 30%,
+      transparent 46%
     ),
     linear-gradient(
       180deg,
-      rgb(200 206 200 / 0.24) 0%,
-      transparent 30%,
-      color-mix(in srgb, var(--shop-tint-glow) 76%, transparent) 100%
+      transparent 18%,
+      color-mix(in srgb, var(--shop-tint-glow) 88%, transparent) 100%
     );
+  mix-blend-mode: color;
   animation: shop-tint-wash-in 900ms ease-out both;
   animation-delay: var(--shop-tile-delay, 0ms);
 }
