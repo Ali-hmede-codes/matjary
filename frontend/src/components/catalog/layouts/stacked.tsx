@@ -4,7 +4,6 @@ import type { CatalogGrid, CatalogGridProps, CatalogItemProps } from '../types';
 import {
   AddToCart,
   PriceLabels,
-  ProductDescription,
   ProductLink,
   ProductName,
   SaleBadge,
@@ -15,89 +14,87 @@ import {
   tileDelay,
 } from '../primitives';
 
-function StackCard({
+function GradientCard({
   product,
   cart,
   href,
   lbpRate,
-  showDescriptions,
   delay,
-  alternate,
-}: CatalogItemProps & { alternate: boolean }) {
+}: CatalogItemProps) {
   const unavailable = isUnavailable(product);
   const category = product.categoryName || product.category;
   return (
     <article
-      className={`shop-stack-card${alternate ? ' is-alternate' : ''}${
-        unavailable ? ' is-unavailable' : ''
-      }`}
+      className={`shop-tint-card${unavailable ? ' is-unavailable' : ''}`}
       style={tileDelay(delay)}
     >
-      <span className="shop-stack-layer is-far" aria-hidden="true" />
-      <span className="shop-stack-layer is-near" aria-hidden="true" />
-      <div className="shop-stack-front">
-        <div className="shop-stack-art">
-          <ProductLink
-            product={product}
-            href={href}
-            className="shop-stack-art-link"
-            ariaLabel={`Open ${product.name}`}
-          >
-            <ShopImage value={product.imageKeys?.[0]} alt={product.name} />
-            {/* A decorative open mark, like the reference card's glass corner
-                button. It sits inside the photo link, so it adds no extra tab
-                stop and the whole window stays clickable. */}
-            <span className="shop-stack-open" aria-hidden="true">
-              <ArrowUpRight size={18} />
+      <div className="shop-tint-art">
+        <ProductLink
+          product={product}
+          href={href}
+          className="shop-tint-art-link"
+          ariaLabel={`Open ${product.name}`}
+        >
+          <ShopImage value={product.imageKeys?.[0]} alt={product.name} />
+          {/* The reference's colour wash: a silvery haze above a lime-tinted
+              gradient that grows toward the bottom of the photo. */}
+          <span className="shop-tint-wash" aria-hidden="true" />
+          {/* A decorative open mark like the reference's glass corner control.
+              It lives inside the photo link, so it adds no extra tab stop. */}
+          <span className="shop-tint-open" aria-hidden="true">
+            <ArrowUpRight size={18} />
+          </span>
+        </ProductLink>
+        <SaleBadge product={product} />
+        <StockBadge product={product} cart={cart} />
+      </div>
+      <div className="shop-tint-copy">
+        <div className="shop-tint-head">
+          <div className="shop-tint-text">
+            <ProductName product={product} href={href} />
+            <span className="shop-tint-meta">
+              <span className="shop-tint-dot" aria-hidden="true" />
+              <PriceLabels
+                product={product}
+                lbpRate={lbpRate}
+                className="shop-tint-price"
+              />
+              {category && (
+                <span className="shop-tint-category">
+                  <span className="shop-tint-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="shop-tint-cattext notranslate">
+                    {category}
+                  </span>
+                </span>
+              )}
             </span>
-          </ProductLink>
-          <SaleBadge product={product} />
-          <StockBadge product={product} cart={cart} />
-        </div>
-        <div className="shop-stack-copy">
-          <ProductName product={product} href={href} />
-          {category && (
-            <span className="shop-stack-meta">
-              <span className="shop-stack-dot" aria-hidden="true" />
-              <span className="shop-stack-category notranslate">
-                {category}
-              </span>
-            </span>
-          )}
-          <ProductDescription product={product} visible={showDescriptions} />
-          <div className="shop-stack-bottom">
-            <PriceLabels
-              product={product}
-              lbpRate={lbpRate}
-              className="shop-stack-price"
-            />
-            <AddToCart product={product} cart={cart} chooseHref={href} />
           </div>
+          <AddToCart
+            product={product}
+            cart={cart}
+            chooseHref={href}
+            label="Add"
+            icon="cart"
+          />
         </div>
       </div>
     </article>
   );
 }
 
-function StackedGrid({
-  products,
-  cart,
-  shopSlug,
-  lbpRate,
-  showDescriptions,
-}: CatalogGridProps) {
+function GradientGrid({ products, cart, shopSlug, lbpRate }: CatalogGridProps) {
   return (
     <div className="shop-catalog-items layout-stacked">
       {products.map((product, index) => (
-        <StackCard
+        <GradientCard
           key={product.id}
           product={product}
           cart={cart}
           href={storeProductPath(shopSlug, product.slug)}
           lbpRate={lbpRate}
-          showDescriptions={showDescriptions}
           delay={revealDelay(index)}
-          alternate={index % 2 === 1}
         />
       ))}
     </div>
@@ -105,19 +102,24 @@ function StackedGrid({
 }
 
 /**
- * Stacked card: a white product card resting on two offset colour cards. The
- * front follows the contact-card composition: one large rounded photo with a
- * glass corner mark, then the name, category, description, price and a dark
- * pill buy button. The layers are decorative and never intercept a tap.
+ * Gradient card: a white rounded photo card with a coloured wash fading into
+ * the image, then the product name, price/category line and a dark pill buy
+ * button. The saved key stays `stacked` so shops that picked this layout keep
+ * it after the stack layers were replaced by the contact-card composition.
  */
 export const stackedGrid: CatalogGrid = {
   key: 'stacked',
   wire: [
-    [2, 4, 12, 14],
-    [6, 7, 12, 14],
-    [10, 10, 12, 14],
+    [2, 2, 9, 12],
+    [12, 2, 9, 12],
+    [22, 2, 9, 12],
+    [32, 2, 6, 12],
+    [2, 16, 9, 11],
+    [12, 16, 9, 11],
+    [22, 16, 9, 11],
+    [32, 16, 6, 11],
   ],
   skeleton: { shape: 'card', rows: 6, frame: 'layout-stacked' },
   imageLed: true,
-  Grid: StackedGrid,
+  Grid: GradientGrid,
 };

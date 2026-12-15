@@ -1,141 +1,99 @@
-/* Styles for the stacked grid; imported by storefront.css with the other grids. */
-/* Stacked card: a white front card offset over two coloured cards, so the
-   block reads like a small deck of fanned photos. The front card carries all
-   content; the two layers are decorative and stay inside the item's own
-   padding, so they can never cover a neighbour's click target. */
+/* Styles for the gradient-card grid; imported by storefront.css with the
+   other grids. The saved layout key is `stacked`, but the design is now the
+   single white photo card from the contact-card reference, adapted for a
+   product: photo with a colour wash, name, price and category, dark add pill. */
 .shop-catalog-items.layout-stacked {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 26px 24px;
+  gap: 22px;
   align-items: stretch;
 }
-.layout-stacked > .shop-stack-card {
+.layout-stacked > .shop-tint-card {
   animation: shop-tile-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--shop-tile-delay, 0ms);
 }
-.shop-stack-card {
-  --stack-offset: clamp(10px, 2.2vw, 26px);
-  --stack-near: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--brand-primary, #254e40) 72%, #fff),
-    var(--brand-primary, #254e40)
-  );
-  --stack-far: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--brand-secondary, #b98a4b) 76%, #fff),
-    var(--brand-secondary, #b98a4b)
-  );
-  position: relative;
-  isolation: isolate;
+.shop-tint-card {
+  /* The lime wash from the reference card. Keeping it in one place makes the
+     wash easy to retheme without touching the gradient geometry. */
+  --shop-tint-glow: #b9e35b;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-inline-end: calc(var(--stack-offset) * 2);
-  padding-block-end: calc(var(--stack-offset) * 2);
-  container-type: inline-size;
-}
-.shop-stack-card.is-alternate {
-  --stack-near: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--brand-secondary, #b98a4b) 76%, #fff),
-    var(--brand-secondary, #b98a4b)
-  );
-  --stack-far: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--brand-primary, #254e40) 72%, #fff),
-    var(--brand-primary, #254e40)
-  );
-}
-.shop-stack-layer {
-  position: absolute;
-  z-index: 0;
-  display: block;
-  padding: 6px;
+  padding: 10px;
   border: 1px solid
     color-mix(in srgb, var(--ink, #211f1a) 8%, var(--surface, #fff));
-  border-radius: calc(var(--shop-radius, 20px) + 4px);
+  border-radius: calc(var(--shop-radius, 20px) + 6px);
   background: var(--surface, #fff);
-  box-shadow: 0 18px 34px -26px rgb(4 8 12 / 0.46);
-  pointer-events: none;
-}
-.shop-stack-layer::before {
-  content: '';
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: calc(var(--shop-radius, 20px) * 0.82);
-  background: var(--stack-near);
-}
-.shop-stack-layer.is-near {
-  z-index: 1;
-  inset-block: var(--stack-offset);
-  inset-inline: var(--stack-offset);
-}
-.shop-stack-layer.is-far {
-  z-index: 0;
-  inset-block-start: calc(var(--stack-offset) * 2);
-  inset-block-end: 0;
-  inset-inline-start: calc(var(--stack-offset) * 2);
-  inset-inline-end: 0;
-}
-.shop-stack-layer.is-far::before {
-  background: var(--stack-far);
-}
-.shop-stack-front {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding: 7px;
-  border: 1px solid
-    color-mix(in srgb, var(--ink, #211f1a) 8%, var(--surface, #fff));
-  border-radius: calc(var(--shop-radius, 20px) + 4px);
-  background: var(--surface, #fff);
+  color: var(--ink, #211f1a);
   box-shadow:
-    0 24px 40px -28px rgb(4 8 12 / 0.56),
-    0 4px 12px -8px rgb(4 8 12 / 0.2);
+    0 22px 40px -28px rgb(4 8 12 / 0.52),
+    0 4px 12px -8px rgb(4 8 12 / 0.18);
+  container-type: inline-size;
   transition:
     transform 0.28s ease,
+    border-color 0.28s ease,
     box-shadow 0.28s ease;
 }
-.shop-stack-art {
+.shop-tint-art {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   aspect-ratio: 1 / 1;
   border-radius: calc(var(--shop-radius, 20px) * 0.82);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--brand-primary, #254e40) 16%, var(--surface, #fff)),
-    color-mix(
-      in srgb,
-      var(--brand-secondary, #b98a4b) 30%,
-      var(--surface, #fff)
-    )
-  );
+  background: var(--surface, #fff);
 }
-.shop-stack-art-link {
+.shop-tint-art-link {
   position: absolute;
   inset: 0;
   z-index: 0;
   display: block;
 }
-.shop-stack-art .shop-image {
+.shop-tint-art .shop-image {
   position: absolute;
   inset: 0;
 }
-.shop-stack-art .shop-image > img {
+.shop-tint-art .shop-image > img {
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.shop-stack-card.is-unavailable .shop-stack-art .shop-image > img {
+.shop-tint-card.is-unavailable .shop-tint-art .shop-image > img {
   filter: saturate(0.42);
 }
-/* The decorative copy of the reference's frosted share corner. */
-.shop-stack-open {
+/* A neutral silver haze at the top flows into the reference's lime at the
+   foot, with a soft bloom from the bottom corner. The card's own surface and
+   ink stay untouched, so only the photo carries the wash. */
+.shop-tint-wash {
   position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      115% 88% at 16% 100%,
+      color-mix(in srgb, var(--shop-tint-glow) 84%, transparent) 0%,
+      transparent 64%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(200 206 200 / 0.24) 0%,
+      transparent 30%,
+      color-mix(in srgb, var(--shop-tint-glow) 76%, transparent) 100%
+    );
+  animation: shop-tint-wash-in 900ms ease-out both;
+  animation-delay: var(--shop-tile-delay, 0ms);
+}
+@keyframes shop-tint-wash-in {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The frosted corner control from the reference, kept inside the photo link
+   so the whole window remains one product target. */
+.shop-tint-open {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
   z-index: 2;
   display: grid;
   place-items: center;
@@ -152,7 +110,7 @@
   backdrop-filter: blur(13px) saturate(150%);
   pointer-events: none;
 }
-.shop-stack-card .shop-sale-label {
+.shop-tint-card .shop-sale-label {
   top: 12px;
   inset-inline-start: 12px;
   inset-inline-end: auto;
@@ -160,7 +118,7 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
-.shop-stack-card .shop-stock-label {
+.shop-tint-card .shop-stock-label {
   bottom: 12px;
   inset-inline-start: 12px;
   inset-inline-end: auto;
@@ -168,22 +126,30 @@
   padding: 5px 9px;
   font-size: 10px;
 }
-.shop-stack-copy {
+.shop-tint-copy {
+  padding: 14px 7px 6px;
+}
+.shop-tint-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.shop-tint-text {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 6px;
   min-width: 0;
-  padding: 13px 8px 5px;
-  color: var(--ink, #211f1a);
 }
-.shop-stack-copy h3 {
+.shop-tint-card h3 {
   display: -webkit-box;
   overflow: hidden;
   min-height: 2.36em;
   margin: 0;
-  color: inherit;
+  color: var(--ink, #211f1a);
   font-family: var(--shop-font-display, inherit);
-  font-size: clamp(18px, 2.3vw, 23px);
+  font-size: clamp(19px, 2vw, 23px);
   font-weight: var(--shop-display-weight, 750);
   letter-spacing: var(--shop-display-spacing, -0.02em);
   line-height: 1.18;
@@ -193,187 +159,192 @@
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
-.shop-stack-copy h3 a {
+.shop-tint-card h3 a {
   color: inherit;
   text-decoration: none;
 }
-.shop-stack-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.shop-tint-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   min-width: 0;
-  margin-top: 5px;
   color: color-mix(in srgb, var(--ink, #211f1a) 62%, transparent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
 }
-.shop-stack-dot {
+.shop-tint-dot {
   flex: 0 0 7px;
   width: 7px;
   height: 7px;
+  margin-top: 4px;
   border-radius: 50%;
   background: var(--brand-primary, #254e40);
   box-shadow: 0 0 0 3px
     color-mix(in srgb, var(--brand-primary, #254e40) 14%, transparent);
 }
-.shop-stack-category {
+.shop-tint-card.is-unavailable .shop-tint-dot {
+  background: #c2452d;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #c2452d 14%, transparent);
+}
+.shop-tint-price.price-stack {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  color: var(--ink, #211f1a);
+  font-family: var(--shop-font-display, inherit);
+  font-size: clamp(13.5px, 1.45vw, 16px);
+  font-weight: var(--shop-display-weight, 750);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.shop-tint-price strong {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.shop-tint-price .price-lbp {
+  font-size: 10px;
+  line-height: 1.35;
+  opacity: 0.68;
+}
+.shop-tint-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding-top: 2px;
+  color: color-mix(in srgb, var(--ink, #211f1a) 60%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.shop-tint-sep {
+  flex: none;
+  opacity: 0.55;
+}
+.shop-tint-cattext {
   overflow: hidden;
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
   unicode-bidi: plaintext;
 }
-.shop-stack-copy > p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 7px 0 0;
-  color: color-mix(in srgb, var(--ink, #211f1a) 64%, transparent);
-  font-size: 12px;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  unicode-bidi: plaintext;
-}
-.shop-stack-bottom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  row-gap: 8px;
-  margin-top: auto;
-  padding-top: 14px;
-}
-.shop-stack-price.price-stack {
-  align-items: flex-start;
+.shop-tint-card .shop-add-to-cart {
   min-width: 0;
-  color: var(--ink, #211f1a);
-  font-family: var(--shop-font-display, inherit);
-  font-size: clamp(20px, 2.4vw, 25px);
-  font-weight: var(--shop-display-weight, 800);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-}
-.shop-stack-price strong {
-  min-width: 0;
-  font-weight: inherit;
-  white-space: nowrap;
-}
-.shop-stack-price .price-lbp {
-  font-size: 10px;
-  opacity: 0.66;
-}
-.shop-stack-card .shop-add-to-cart {
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--brand-ink, #17231e);
-  color: var(--brand-surface, #fff);
-  font-size: 12px;
+  background: var(--ink, #211f1a);
+  color: var(--surface, #fff);
+  font-size: 12.5px;
   font-weight: 750;
   box-shadow: 0 8px 16px -8px rgb(0 0 0 / 0.45);
 }
-.shop-stack-card .shop-add-to-cart:hover:not(:disabled) {
+.shop-tint-card .shop-add-to-cart:hover:not(:disabled) {
   background: color-mix(
     in srgb,
-    var(--brand-ink, #17231e) 84%,
+    var(--ink, #211f1a) 84%,
     var(--brand-primary, #254e40)
   );
-  color: var(--brand-surface, #fff);
+  color: var(--surface, #fff);
 }
-.shop-stack-card .shop-add-to-cart:disabled {
+.shop-tint-card .shop-add-to-cart:disabled {
   border: 0;
   background: color-mix(in srgb, var(--ink, #211f1a) 10%, transparent);
   color: color-mix(in srgb, var(--ink, #211f1a) 55%, transparent);
   box-shadow: none;
 }
-.shop-stack-card .shop-qty-stepper {
-  min-height: 38px;
+.shop-tint-card .shop-qty-stepper {
+  min-height: 40px;
   padding: 2px;
   border-color: color-mix(in srgb, var(--ink, #211f1a) 22%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink, #211f1a) 6%, var(--surface, #fff));
 }
-.shop-stack-card .shop-qty-stepper button {
+.shop-tint-card .shop-qty-stepper button {
   width: 30px;
   height: 30px;
   color: var(--ink, #211f1a);
 }
-.shop-stack-card .shop-qty-stepper button:hover:not(:disabled) {
+.shop-tint-card .shop-qty-stepper button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink, #211f1a) 10%, transparent);
 }
-.shop-stack-card .shop-qty-stepper output {
+.shop-tint-card .shop-qty-stepper output {
   min-width: 14px;
   color: var(--ink, #211f1a);
   font-size: 12px;
 }
+.shop-tint-card:focus-within {
+  border-color: color-mix(
+    in srgb,
+    var(--brand-primary, #254e40) 34%,
+    var(--surface, #fff)
+  );
+}
 @media (hover: hover) and (pointer: fine) {
-  .shop-stack-card:hover .shop-stack-front {
+  .shop-tint-card:hover {
     transform: translateY(-3px);
+    border-color: color-mix(
+      in srgb,
+      var(--brand-primary, #254e40) 26%,
+      var(--surface, #fff)
+    );
     box-shadow:
-      0 30px 46px -28px rgb(4 8 12 / 0.62),
-      0 6px 16px -8px rgb(4 8 12 / 0.24);
+      0 28px 46px -28px rgb(4 8 12 / 0.6),
+      0 6px 16px -8px rgb(4 8 12 / 0.22);
   }
-  .shop-stack-card:hover .shop-stack-art .shop-image > img {
+  .shop-tint-card:hover .shop-tint-art .shop-image > img {
     transform: scale(1.04);
   }
 }
-@container (max-width: 205px) {
-  .shop-stack-copy h3 {
-    font-size: 16px;
+@container (max-width: 230px) {
+  .shop-tint-card h3 {
+    font-size: 17px;
   }
-  .shop-stack-copy > p {
-    font-size: 11px;
+  .shop-tint-copy {
+    padding: 12px 4px 5px;
   }
-  .shop-stack-bottom {
-    gap: 6px;
-    padding-top: 11px;
+  .shop-tint-head {
+    gap: 8px;
   }
-  .shop-stack-price.price-stack {
-    font-size: 18px;
+  .shop-tint-card .shop-add-to-cart {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 11.5px;
   }
-  .shop-stack-price .price-was {
-    display: none;
+  .shop-tint-card .shop-qty-stepper {
+    min-height: 36px;
   }
-  .shop-stack-card .shop-add-to-cart {
-    min-height: 34px;
-    padding: 0 10px;
-    font-size: 11px;
-  }
-  .shop-stack-card .shop-qty-stepper {
-    min-height: 34px;
-  }
-  .shop-stack-card .shop-qty-stepper button {
+  .shop-tint-card .shop-qty-stepper button {
     width: 26px;
     height: 26px;
   }
-  .shop-stack-open {
-    top: 8px;
-    inset-inline-end: 8px;
-    width: 30px;
-    height: 30px;
+  .shop-tint-open {
+    top: 9px;
+    inset-inline-end: 9px;
+    width: 32px;
+    height: 32px;
   }
 }
 @media (max-width: 720px) {
   .shop-catalog-items.layout-stacked {
-    gap: 18px 14px;
+    gap: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .layout-stacked > .shop-stack-card {
+  .layout-stacked > .shop-tint-card,
+  .shop-tint-wash {
     animation: none;
   }
-  .shop-stack-front,
-  .shop-stack-art .shop-image > img {
+  .shop-tint-card,
+  .shop-tint-art .shop-image > img {
     transition: none;
   }
-  .shop-stack-card:hover .shop-stack-front,
-  .shop-stack-card:hover .shop-stack-art .shop-image > img {
+  .shop-tint-card:hover,
+  .shop-tint-card:hover .shop-tint-art .shop-image > img {
     transform: none;
   }
 }
