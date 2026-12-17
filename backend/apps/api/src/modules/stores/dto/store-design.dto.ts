@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -163,6 +164,28 @@ export const DESIGN_CATEGORY_INDEX_STYLE_KEYS = [
 // selected key only changes the storefront artwork, never the discount.
 export const DESIGN_OFFER_DESIGN_KEYS = ['ticket', 'shopping', 'seal'] as const;
 
+const DESIGN_COLOR_PATTERN = /^#[0-9a-f]{6}$/iu;
+
+// A custom color is a full six-digit hex value so the storefront can use it
+// directly as a CSS custom property. Partial sets keep the palette for the
+// slots the owner did not override.
+export class DesignColorsDto {
+  @IsOptional()
+  @IsString()
+  @Matches(DESIGN_COLOR_PATTERN)
+  surface?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(DESIGN_COLOR_PATTERN)
+  ink?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(DESIGN_COLOR_PATTERN)
+  accent?: string;
+}
+
 export class DesignCategoryLayoutDto implements DesignCategoryLayout {
   @IsUUID()
   categoryId!: string;
@@ -179,6 +202,12 @@ export class StoreDesignSettingsDto implements DesignSettings {
   @IsOptional()
   @IsIn(DESIGN_PALETTE_KEYS)
   palette?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DesignColorsDto)
+  customColors?: DesignColorsDto | null;
 
   @IsOptional()
   @IsIn(DESIGN_TYPOGRAPHY_KEYS)

@@ -13,12 +13,14 @@ import {
   coverShapeInfo,
   coverShapes,
   defaultDesign,
+  designColors,
   designPresets,
   designRhythms,
   designTheme,
   designWithPreset,
   hasSavedDesign,
   normalizeDesign,
+  normalizeHexColor,
   offerDesignInfo,
   offerDesigns,
   offerDesignTitle,
@@ -63,6 +65,52 @@ test('every preset is a complete, distinct system', () => {
     assert.notEqual(design.postsLayout, undefined);
     assert.ok(preset.tagline.length > 0);
   }
+});
+
+test('custom colors override the palette and normalize safely', () => {
+  assert.equal(defaultDesign.customColors, null);
+  const design = normalizeDesign({
+    palette: 'sand',
+    customColors: { surface: '#FFF', ink: '#112233', accent: 'oops' },
+  });
+  assert.deepEqual(design.customColors, {
+    surface: '#ffffff',
+    ink: '#112233',
+    accent: '#9c6b3f',
+  });
+  assert.deepEqual(designColors(design), design.customColors);
+  const theme = designTheme(design);
+  assert.equal(theme['--brand-surface'], '#ffffff');
+  assert.equal(theme['--brand-ink'], '#112233');
+  assert.equal(theme['--brand-secondary'], '#9c6b3f');
+  assert.equal(normalizeHexColor('#abc'), '#aabbcc');
+  assert.equal(normalizeHexColor('254e40'), '#254e40');
+  assert.equal(normalizeHexColor('red'), null);
+  assert.equal(normalizeHexColor(null), null);
+  assert.equal(
+    normalizeDesign({ customColors: { surface: 'nope' } }).customColors,
+    null,
+  );
+  assert.equal(normalizeDesign({ customColors: null }).customColors, null);
+  assert.equal(hasSavedDesign({ customColors: { surface: '#ffffff' } }), true);
+  assert.equal(
+    designWithPreset(
+      'bloom',
+      normalizeDesign({ customColors: { surface: '#ffffff' } }),
+    ).customColors,
+    null,
+    'a preset starts with its own colors',
+  );
+});
+
+test('custom colors also retint the sale labels', () => {
+  const stock = saleLabelTheme('#254e40', 'ivory');
+  const custom = saleLabelTheme('#254e40', 'ivory', {
+    surface: '#ff0000',
+    accent: '#00ff00',
+  });
+  assert.notEqual(custom['--combo-highlight'], stock['--combo-highlight']);
+  assert.notEqual(custom['--combo-paper'], stock['--combo-paper']);
 });
 
 test('post layouts include the rows, modular and mosaic grids only', () => {

@@ -37,11 +37,13 @@ import {
   categoryIndexStyles,
   comboLabelVariants,
   coverShapeChoices,
+  designColors,
   designRhythms,
   densityChoices,
   hasSavedDesign,
   heroChoices,
   normalizeDesign,
+  normalizeHexColor,
   offerDesignInfo,
   offerDesigns,
   offerDesignTitle,
@@ -61,12 +63,17 @@ import {
   typographyChoices,
   type CatalogLayout,
   type CategoryIndexStyle,
+  type DesignColorSet,
   type DesignRhythm,
   type PostLayout,
   type StoreDesign,
 } from '../../lib/design.ts';
 import type { StoreCategory, StoreCategoryList } from '../../lib/api';
-import { storePath, storePresentation } from '../../lib/storefront';
+import {
+  storePath,
+  storePresentation,
+  storePrimaryColor,
+} from '../../lib/storefront';
 import { getJson, mutate, panelError } from '../shared/panel-api';
 import { Notice, PageTitle, useUnsaved } from '../shared/PanelUI';
 import { SettingsJump, SettingsSection } from '../shared/SettingsSections';
@@ -419,10 +426,17 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   const [design, setDesign] = useState<StoreDesign>(() =>
     normalizeDesign(store.designSettings),
   );
+  const [brandColor, setBrandColor] = useState(() => storePrimaryColor(store));
   const [baseline, setBaseline] = useState(() =>
-    JSON.stringify(normalizeDesign(store.designSettings)),
+    JSON.stringify({
+      design: normalizeDesign(store.designSettings),
+      brandColor: storePrimaryColor(store),
+    }),
   );
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Most owners only need custom colors and a few style choices. The detailed
+  // controls stay one click away instead of filling the whole page.
+  const [fineTune, setFineTune] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -471,8 +485,9 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       category.name.toLowerCase().includes(term),
     );
   }, [categoryList, categoryFilter]);
-  const snapshot = JSON.stringify(design);
+  const snapshot = JSON.stringify({ design, brandColor });
   const dirty = snapshot !== baseline;
+  const savedDesignExists = hasSavedDesign(store.designSettings);
   useUnsaved(dirty);
 
   useEffect(() => {
@@ -482,12 +497,14 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   }, [notice]);
 
   // The percent field accepts a half-typed value; the saved design only follows
-  // a whole percentage inside the offer's range. Undo or a preset re-syncs it.
+  // a whole percentage inside the offer's range. Undo re-syncs it.
   useEffect(() => {
     setOfferPercentText(String(design.offerPercent));
   }, [design.offerPercent]);
 
-  const preview = storePresentation({ ...store, designSettings: design });
+  const pageColors = designColors(design);
+  const previewStore = { ...store, brandColor, designSettings: design };
+  const preview = storePresentation(previewStore);
   const cartEnabled = store.enableCart !== false;
   const offerPlaceholder = {
     percent: design.offerPercent,
@@ -515,6 +532,21 @@ function DesignStudio({ store }: { store: OwnerStore }) {
 
   const update = (patch: Partial<StoreDesign>) =>
     setDesign((current) => ({ ...current, ...patch }));
+
+  function chooseBrandColor(value: string) {
+    const color = normalizeHexColor(value);
+    if (color) setBrandColor(color);
+  }
+
+  /** A custom page color is stored as one complete set so no slot is half-set. */
+  function choosePageColor(key: keyof DesignColorSet, value: string) {
+    const color = normalizeHexColor(value);
+    if (!color) return;
+    setDesign((current) => ({
+      ...current,
+      customColors: { ...designColors(current), [key]: color },
+    }));
+  }
 
   function toggleOfferCategory(categoryId: string) {
     setDesign((current) => ({
@@ -594,7 +626,12 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   }
 
   function undo() {
-    setDesign(JSON.parse(baseline) as StoreDesign);
+    const saved = JSON.parse(baseline) as {
+      design: StoreDesign;
+      brandColor: string;
+    };
+    setDesign(saved.design);
+    setBrandColor(saved.brandColor);
     setError('');
     setNotice('');
   }
@@ -602,6 +639,10 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   function openPreview() {
     setError('');
     setPreviewOpen(true);
+  }
+
+  function savedBrandColor() {
+    return (JSON.parse(baseline) as { brandColor: string }).brandColor;
   }
 
   async function save() {
@@ -641,13 +682,20 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       };
       const updated = await mutate<OwnerStore>(
         `stores/${encodeURIComponent(store.slug)}`,
-        { designSettings: payload },
+        {
+          designSettings: payload,
+          // Do not write a default color back into a shop that never chose
+          // one; the storefront already derives the right fallback.
+          ...(brandColor !== savedBrandColor() ? { brandColor } : {}),
+        },
         'PATCH',
       );
       await savedStore(updated);
       const saved = normalizeDesign(updated.designSettings);
+      const savedBrand = storePrimaryColor(updated);
       setDesign(saved);
-      setBaseline(JSON.stringify(saved));
+      setBrandColor(savedBrand);
+      setBaseline(JSON.stringify({ design: saved, brandColor: savedBrand }));
       setNotice('Saved. Your shop now uses this design.');
     } catch (e) {
       setError(panelError(e));
@@ -670,13 +718,18 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     try {
       const updated = await mutate<OwnerStore>(
         `stores/${encodeURIComponent(store.slug)}`,
-        { designSettings: null },
+        {
+          designSettings: null,
+          ...(brandColor !== savedBrandColor() ? { brandColor } : {}),
+        },
         'PATCH',
       );
       await savedStore(updated);
       const cleared = normalizeDesign(null);
+      const savedBrand = storePrimaryColor(updated);
       setDesign(cleared);
-      setBaseline(JSON.stringify(cleared));
+      setBrandColor(savedBrand);
+      setBaseline(JSON.stringify({ design: cleared, brandColor: savedBrand }));
       setNotice('Back to the classic shop look.');
     } catch (e) {
       setError(panelError(e));
@@ -689,8 +742,12 @@ function DesignStudio({ store }: { store: OwnerStore }) {
     <>
       <PageTitle
         eyebrow="SHOP DESIGN"
-        title="Choose your layouts."
-        description="Fine-tune the posts, sections, sale, colors and type of your shop."
+        title={fineTune ? 'Fine-tune every detail.' : 'Make your shop yours.'}
+        description={
+          fineTune
+            ? 'Change any color, layout or section style. The live preview updates as you go.'
+            : 'Pick your own colors, font style and corners. The live preview shows every change; press Save when it looks right.'
+        }
         action={
           <div className="design-head-actions">
             <button
@@ -713,860 +770,1059 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           </div>
         }
       />
-      {!hasSavedDesign(store.designSettings) && (
+      {!savedDesignExists && (
         <Notice>
-          Your shop still has the classic look. Choose your layouts, then press
-          Save to make them live.
+          Your shop still has the classic look. Pick your colors and style,
+          check the preview, then press Save to make them live.
         </Notice>
       )}
       <div className="design-studio">
         <div className="design-studio-main">
-          <SettingsJump
-            label="Jump to a design step"
-            items={[
-              { id: 'design-posts', label: 'Post layout', icon: LayoutGrid },
-              { id: 'design-sections', label: 'Sections', icon: Layers },
-              { id: 'design-offer', label: 'Sale', icon: BadgePercent },
-              {
-                id: 'design-categories',
-                label: 'Category cards',
-                icon: ImageIcon,
-              },
-              { id: 'design-style', label: 'Colours & type', icon: Type },
-              {
-                id: 'design-advanced',
-                label: 'Advanced',
-                icon: SlidersHorizontal,
-              },
-            ]}
-          />
-          <StudioSection
-            id="design-posts"
-            step="01"
-            icon={LayoutGrid}
-            title="Post layout"
-            hint={`${postLayouts.length} arrangements. Pick the one that fits your shop.`}
+          <div
+            className="design-mode-switch"
+            role="group"
+            aria-label="Design editing mode"
           >
-            <LayoutPicker
-              label="Posts"
-              hint="Tap a layout to use it."
-              layouts={postLayouts}
-              info={postLayoutInfo}
-              wires={postWires}
-              value={design.postsLayout}
-              onChange={(postsLayout) => update({ postsLayout })}
-            />
-            <p className="design-fineprint panel-muted">
-              <ImageIcon size={13} aria-hidden="true" />
-              <span>
-                The badge beside each name is the picture shape it crops to.
-                Upload photos at that shape (1080 px on the long side is
-                plenty); a layout with two badges reuses the same photo in more
-                than one frame.
-              </span>
-            </p>
-          </StudioSection>
-
-          <StudioSection
-            id="design-sections"
-            step="02"
-            icon={Layers}
-            title={preview.restaurant ? 'Menu sections' : 'Product sections'}
-            hint="Use one layout everywhere, repeat two or three, or give each section its own."
-          >
-            <div
-              className="design-pattern-options"
-              role="radiogroup"
-              aria-label="Section rhythm"
+            <button
+              type="button"
+              className={`design-mode-option${fineTune ? '' : ' is-selected'}`}
+              aria-pressed={!fineTune}
+              onClick={() => setFineTune(false)}
             >
-              {designRhythms.map((rhythm) => (
-                <button
-                  key={rhythm}
-                  type="button"
-                  role="radio"
-                  aria-checked={design.rhythm === rhythm}
-                  className={`design-pattern ${design.rhythm === rhythm ? 'is-selected' : ''}`}
-                  onClick={() => chooseRhythm(rhythm)}
-                >
-                  <span className={`design-pattern-art is-${rhythm}`}>
-                    <i />
-                    <i />
-                    <i />
-                    {rhythm === 'custom' && <i />}
-                  </span>
-                  <strong>{rhythmInfo[rhythm].label}</strong>
-                  <small>{rhythmInfo[rhythm].hint}</small>
-                </button>
-              ))}
-            </div>
-            <div className="design-slots">
-              <LayoutSlot
-                label={custom ? 'Default layout' : 'Layout 1'}
-                value={design.catalogLayout}
-                onChange={chooseDefaultLayout}
-              />
-              {(design.rhythm === 'repeat2' || design.rhythm === 'repeat3') && (
-                <LayoutSlot
-                  label="Layout 2"
-                  value={design.accentLayout}
-                  onChange={(accentLayout) => update({ accentLayout })}
-                />
-              )}
-              {design.rhythm === 'repeat3' && (
-                <LayoutSlot
-                  label="Layout 3"
-                  value={design.thirdLayout}
-                  onChange={(thirdLayout) => update({ thirdLayout })}
-                />
-              )}
-            </div>
-
-            {custom && (
-              <div className="design-custom">
-                <div className="design-custom-head">
-                  <div>
-                    <strong>Your sections</strong>
-                    <small className="panel-muted">
-                      {categoryQuery.isPending
-                        ? 'Loading the sections of your shop…'
-                        : `${customLayoutCount} of ${categoryList.length} ${
-                            categoryList.length === 1
-                              ? 'section has'
-                              : 'sections have'
-                          } their own layout.`}
-                    </small>
+              <strong>
+                <Palette size={14} aria-hidden="true" /> Simple
+              </strong>
+              <small>Pick your own colors and style.</small>
+            </button>
+            <button
+              type="button"
+              className={`design-mode-option${fineTune ? ' is-selected' : ''}`}
+              aria-pressed={fineTune}
+              onClick={() => setFineTune(true)}
+            >
+              <strong>
+                <SlidersHorizontal size={14} aria-hidden="true" /> Fine-tune
+              </strong>
+              <small>Change any detail.</small>
+            </button>
+          </div>
+          {!fineTune && (
+            <StudioSection
+              id="design-simple"
+              step="01"
+              icon={Palette}
+              title="Colors & style"
+              hint="Pick your own colors, font style and corners. The preview updates as you go."
+            >
+              <div className="design-control design-color-control">
+                <strong>Colors</strong>
+                <div className="design-color-grid">
+                  <label className="design-color-field">
+                    <input
+                      type="color"
+                      value={brandColor}
+                      aria-label="Main color"
+                      onChange={(event) => chooseBrandColor(event.target.value)}
+                    />
+                    <span className="design-color-copy">
+                      <strong>Main color</strong>
+                      <small>Buttons and links</small>
+                    </span>
+                    <code className="design-color-value">
+                      {brandColor.toUpperCase()}
+                    </code>
+                  </label>
+                  <label className="design-color-field">
+                    <input
+                      type="color"
+                      value={pageColors.surface}
+                      aria-label="Background color"
+                      onChange={(event) =>
+                        choosePageColor('surface', event.target.value)
+                      }
+                    />
+                    <span className="design-color-copy">
+                      <strong>Background</strong>
+                      <small>Page and cards</small>
+                    </span>
+                    <code className="design-color-value">
+                      {pageColors.surface.toUpperCase()}
+                    </code>
+                  </label>
+                  <label className="design-color-field">
+                    <input
+                      type="color"
+                      value={pageColors.ink}
+                      aria-label="Text color"
+                      onChange={(event) =>
+                        choosePageColor('ink', event.target.value)
+                      }
+                    />
+                    <span className="design-color-copy">
+                      <strong>Text</strong>
+                      <small>Titles and body text</small>
+                    </span>
+                    <code className="design-color-value">
+                      {pageColors.ink.toUpperCase()}
+                    </code>
+                  </label>
+                  <label className="design-color-field">
+                    <input
+                      type="color"
+                      value={pageColors.accent}
+                      aria-label="Accent color"
+                      onChange={(event) =>
+                        choosePageColor('accent', event.target.value)
+                      }
+                    />
+                    <span className="design-color-copy">
+                      <strong>Accent</strong>
+                      <small>Highlights and decoration</small>
+                    </span>
+                    <code className="design-color-value">
+                      {pageColors.accent.toUpperCase()}
+                    </code>
+                  </label>
+                </div>
+              </div>
+              <div className="design-quick-grid">
+                <div className="design-control">
+                  <strong>Font style</strong>
+                  <div className="design-typefaces">
+                    {typography.map((choice) => (
+                      <button
+                        key={choice.key}
+                        type="button"
+                        className={`design-typeface ${design.typography === choice.key ? 'is-selected' : ''}`}
+                        aria-pressed={design.typography === choice.key}
+                        onClick={() => update({ typography: choice.key })}
+                      >
+                        <span style={{ fontFamily: choice.display }}>Aa</span>
+                        {choice.label}
+                      </button>
+                    ))}
                   </div>
-                  {customLayoutCount > 0 && (
+                </div>
+                <div className="design-control">
+                  <strong>Corners</strong>
+                  <div className="design-shapes">
+                    {shapes.map((choice) => (
+                      <button
+                        key={choice.key}
+                        type="button"
+                        className={`design-shape ${design.shape === choice.key ? 'is-selected' : ''}`}
+                        aria-pressed={design.shape === choice.key}
+                        title={choice.note}
+                        onClick={() => update({ shape: choice.key })}
+                      >
+                        <i style={{ borderRadius: choice.radius }} />
+                        {choice.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="design-fineprint panel-muted">
+                <Palette size={13} aria-hidden="true" />
+                <span>
+                  The logo lives in{' '}
+                  <Link to="/dashboard/store">Store editor</Link>. Post layouts,
+                  section layouts, the sale and cover styles are under
+                  Fine-tune.
+                </span>
+              </p>
+            </StudioSection>
+          )}
+          {fineTune && (
+            <>
+              <SettingsJump
+                label="Jump to a design step"
+                items={[
+                  {
+                    id: 'design-posts',
+                    label: 'Post layout',
+                    icon: LayoutGrid,
+                  },
+                  { id: 'design-sections', label: 'Sections', icon: Layers },
+                  { id: 'design-offer', label: 'Sale', icon: BadgePercent },
+                  {
+                    id: 'design-categories',
+                    label: 'Category cards',
+                    icon: ImageIcon,
+                  },
+                  { id: 'design-style', label: 'Colors & type', icon: Type },
+                  {
+                    id: 'design-advanced',
+                    label: 'Advanced',
+                    icon: SlidersHorizontal,
+                  },
+                ]}
+              />
+              <StudioSection
+                id="design-posts"
+                step="01"
+                icon={LayoutGrid}
+                title="Post layout"
+                hint={`${postLayouts.length} arrangements. Pick the one that fits your shop.`}
+              >
+                <LayoutPicker
+                  label="Posts"
+                  hint="Tap a layout to use it."
+                  layouts={postLayouts}
+                  info={postLayoutInfo}
+                  wires={postWires}
+                  value={design.postsLayout}
+                  onChange={(postsLayout) => update({ postsLayout })}
+                />
+                <p className="design-fineprint panel-muted">
+                  <ImageIcon size={13} aria-hidden="true" />
+                  <span>
+                    The badge beside each name is the picture shape it crops to.
+                    Upload photos at that shape (1080 px on the long side is
+                    plenty); a layout with two badges reuses the same photo in
+                    more than one frame.
+                  </span>
+                </p>
+              </StudioSection>
+
+              <StudioSection
+                id="design-sections"
+                step="02"
+                icon={Layers}
+                title={
+                  preview.restaurant ? 'Menu sections' : 'Product sections'
+                }
+                hint="Use one layout everywhere, repeat two or three, or give each section its own."
+              >
+                <div
+                  className="design-pattern-options"
+                  role="radiogroup"
+                  aria-label="Section rhythm"
+                >
+                  {designRhythms.map((rhythm) => (
                     <button
+                      key={rhythm}
                       type="button"
-                      className="design-custom-reset"
-                      onClick={resetCategoryLayouts}
+                      role="radio"
+                      aria-checked={design.rhythm === rhythm}
+                      className={`design-pattern ${design.rhythm === rhythm ? 'is-selected' : ''}`}
+                      onClick={() => chooseRhythm(rhythm)}
                     >
-                      <Undo2 size={13} aria-hidden="true" /> Reset all
+                      <span className={`design-pattern-art is-${rhythm}`}>
+                        <i />
+                        <i />
+                        <i />
+                        {rhythm === 'custom' && <i />}
+                      </span>
+                      <strong>{rhythmInfo[rhythm].label}</strong>
+                      <small>{rhythmInfo[rhythm].hint}</small>
                     </button>
+                  ))}
+                </div>
+                <div className="design-slots">
+                  <LayoutSlot
+                    label={custom ? 'Default layout' : 'Layout 1'}
+                    value={design.catalogLayout}
+                    onChange={chooseDefaultLayout}
+                  />
+                  {(design.rhythm === 'repeat2' ||
+                    design.rhythm === 'repeat3') && (
+                    <LayoutSlot
+                      label="Layout 2"
+                      value={design.accentLayout}
+                      onChange={(accentLayout) => update({ accentLayout })}
+                    />
+                  )}
+                  {design.rhythm === 'repeat3' && (
+                    <LayoutSlot
+                      label="Layout 3"
+                      value={design.thirdLayout}
+                      onChange={(thirdLayout) => update({ thirdLayout })}
+                    />
                   )}
                 </div>
-                {categoryQuery.isPending ? (
-                  <p className="design-custom-empty panel-muted">
-                    Loading sections…
-                  </p>
-                ) : categoryQuery.isError ? (
-                  <p className="design-custom-empty is-error" role="alert">
-                    Your sections couldn’t load.{' '}
-                    <button
-                      type="button"
-                      className="design-custom-retry"
-                      onClick={() => void categoryQuery.refetch()}
-                    >
-                      Try again
-                    </button>
-                  </p>
-                ) : categoryList.length === 0 ? (
-                  <p className="design-custom-empty panel-muted">
-                    No sections yet. Add them in{' '}
-                    <Link to="/dashboard/products">
-                      Products / menu → Manage categories
-                    </Link>{' '}
-                    and come back to give each one a layout.
-                  </p>
-                ) : (
-                  <>
-                    {categoryList.length > 6 && (
-                      <label className="design-custom-search">
-                        <Search size={14} aria-hidden="true" />
-                        <input
-                          type="search"
-                          value={categoryFilter}
-                          placeholder="Find a section"
-                          aria-label="Find a section"
-                          onChange={(event) =>
-                            setCategoryFilter(event.target.value)
-                          }
-                        />
-                      </label>
-                    )}
-                    <ul className="design-custom-list">
-                      {filteredCategories.map((category) => {
-                        const position = categoryList.indexOf(category);
-                        const layout = resolveCategoryLayout(
-                          design,
-                          position,
-                          category.id,
-                        );
-                        const own = overriddenIds.has(category.id);
-                        const count = category.productCount ?? 0;
-                        return (
-                          <li className="design-custom-row" key={category.id}>
-                            <span className="design-custom-name">
-                              <span className="design-custom-title">
-                                <strong className="notranslate" dir="auto">
-                                  {category.name}
-                                </strong>
-                                <RatioBadge
-                                  ratio={catalogLayoutInfo[layout].ratio}
-                                />
-                              </span>
-                              <small>
-                                {count} {count === 1 ? 'item' : 'items'} ·{' '}
-                                {own ? 'own layout' : 'default layout'}
-                              </small>
-                            </span>
-                            <span
-                              className="design-custom-wire"
-                              aria-hidden="true"
-                            >
-                              <LayoutWire boxes={catalogGrid(layout).wire} />
-                            </span>
-                            <select
-                              value={layout}
-                              aria-label={`Layout for ${category.name}`}
-                              onChange={(event) =>
-                                chooseCategoryLayout(
-                                  category.id,
-                                  event.target.value as CatalogLayout,
-                                )
-                              }
-                            >
-                              <LayoutOptions />
-                            </select>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    {filteredCategories.length === 0 && (
-                      <p className="design-custom-empty panel-muted">
-                        No section matches “{categoryFilter.trim()}”.
-                      </p>
-                    )}
-                    <p className="design-fineprint panel-muted">
-                      <ImageIcon size={13} aria-hidden="true" />
-                      <span>
-                        Each section keeps its layout when you move it. Items
-                        without a section use the default layout. Switching to a
-                        repeating layout clears these choices.
-                      </span>
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
 
-            {!custom && design.categoryLayouts.length > 0 && (
-              <div className="design-custom-legacy" role="status">
-                <p>
-                  <strong>{design.categoryLayouts.length}</strong>{' '}
-                  {design.categoryLayouts.length === 1
-                    ? 'saved section layout still overrides'
-                    : 'saved section layouts still override'}{' '}
-                  this rhythm.
-                </p>
-                <div className="design-custom-legacy-actions">
-                  <button
-                    type="button"
-                    className="panel-secondary"
-                    onClick={() => update({ rhythm: 'custom' })}
-                  >
-                    Edit section layouts
-                  </button>
-                  <button
-                    type="button"
-                    className="panel-secondary"
-                    onClick={resetCategoryLayouts}
-                  >
-                    Clear them
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <p className="design-slot-legend">
-              {catalogLayoutGroups.map((group) => (
-                <span key={group}>
-                  <strong>{catalogLayoutGroupInfo[group].label}</strong>{' '}
-                  {catalogLayoutGroupInfo[group].hint}
-                </span>
-              ))}
-            </p>
-            <p className="design-fineprint panel-muted">
-              <Wand2 size={13} aria-hidden="true" />
-              <span>
-                {rhythmSummary(design)} · the badge on each layout is the photo
-                shape that section crops to.
-              </span>
-            </p>
-          </StudioSection>
-
-          <StudioSection
-            id="design-offer"
-            step="03"
-            icon={BadgePercent}
-            title="Shop sale"
-            hint="A percentage off the whole shop or selected categories. Shoppers see a coupon plus a Combo Offer sticker on every discounted category."
-          >
-            <div className="design-offer">
-              <label className="panel-toggle">
-                <input
-                  type="checkbox"
-                  checked={design.offerEnabled}
-                  onChange={(event) =>
-                    update({ offerEnabled: event.target.checked })
-                  }
-                />
-                Run a sale
-              </label>
-              {design.offerEnabled && (
-                <>
-                  <fieldset className="design-offer-scope">
-                    <legend>Sale applies to</legend>
-                    <div className="design-offer-scope-options">
-                      <label
-                        className={`design-offer-scope-option ${
-                          design.offerScope === 'all' ? 'is-selected' : ''
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="offer-scope"
-                          checked={design.offerScope === 'all'}
-                          onChange={() => update({ offerScope: 'all' })}
-                        />
-                        <span>
-                          <strong>All shop</strong>
-                          <small>Every item is discounted.</small>
-                        </span>
-                      </label>
-                      <label
-                        className={`design-offer-scope-option ${
-                          design.offerScope === 'categories'
-                            ? 'is-selected'
-                            : ''
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="offer-scope"
-                          checked={design.offerScope === 'categories'}
-                          onChange={() => update({ offerScope: 'categories' })}
-                        />
-                        <span>
-                          <strong>Selected categories</strong>
-                          <small>Only items in the chosen sections.</small>
-                        </span>
-                      </label>
+                {custom && (
+                  <div className="design-custom">
+                    <div className="design-custom-head">
+                      <div>
+                        <strong>Your sections</strong>
+                        <small className="panel-muted">
+                          {categoryQuery.isPending
+                            ? 'Loading the sections of your shop…'
+                            : `${customLayoutCount} of ${categoryList.length} ${
+                                categoryList.length === 1
+                                  ? 'section has'
+                                  : 'sections have'
+                              } their own layout.`}
+                        </small>
+                      </div>
+                      {customLayoutCount > 0 && (
+                        <button
+                          type="button"
+                          className="design-custom-reset"
+                          onClick={resetCategoryLayouts}
+                        >
+                          <Undo2 size={13} aria-hidden="true" /> Reset all
+                        </button>
+                      )}
                     </div>
-                  </fieldset>
-                  {design.offerScope === 'categories' && (
-                    <fieldset className="design-offer-categories">
-                      <legend>
-                        Categories{' '}
-                        <small>{design.offerCategoryIds.length} selected</small>
-                      </legend>
-                      {categoryQuery.isLoading ? (
-                        <p className="panel-muted">Loading categories…</p>
-                      ) : categoryQuery.isError ? (
-                        <p className="panel-muted">
-                          Categories couldn’t load.{' '}
-                          <button
-                            type="button"
-                            className="design-offer-link"
-                            onClick={() => void categoryQuery.refetch()}
+                    {categoryQuery.isPending ? (
+                      <p className="design-custom-empty panel-muted">
+                        Loading sections…
+                      </p>
+                    ) : categoryQuery.isError ? (
+                      <p className="design-custom-empty is-error" role="alert">
+                        Your sections couldn’t load.{' '}
+                        <button
+                          type="button"
+                          className="design-custom-retry"
+                          onClick={() => void categoryQuery.refetch()}
+                        >
+                          Try again
+                        </button>
+                      </p>
+                    ) : categoryList.length === 0 ? (
+                      <p className="design-custom-empty panel-muted">
+                        No sections yet. Add them in{' '}
+                        <Link to="/dashboard/products">
+                          Products / menu → Manage categories
+                        </Link>{' '}
+                        and come back to give each one a layout.
+                      </p>
+                    ) : (
+                      <>
+                        {categoryList.length > 6 && (
+                          <label className="design-custom-search">
+                            <Search size={14} aria-hidden="true" />
+                            <input
+                              type="search"
+                              value={categoryFilter}
+                              placeholder="Find a section"
+                              aria-label="Find a section"
+                              onChange={(event) =>
+                                setCategoryFilter(event.target.value)
+                              }
+                            />
+                          </label>
+                        )}
+                        <ul className="design-custom-list">
+                          {filteredCategories.map((category) => {
+                            const position = categoryList.indexOf(category);
+                            const layout = resolveCategoryLayout(
+                              design,
+                              position,
+                              category.id,
+                            );
+                            const own = overriddenIds.has(category.id);
+                            const count = category.productCount ?? 0;
+                            return (
+                              <li
+                                className="design-custom-row"
+                                key={category.id}
+                              >
+                                <span className="design-custom-name">
+                                  <span className="design-custom-title">
+                                    <strong className="notranslate" dir="auto">
+                                      {category.name}
+                                    </strong>
+                                    <RatioBadge
+                                      ratio={catalogLayoutInfo[layout].ratio}
+                                    />
+                                  </span>
+                                  <small>
+                                    {count} {count === 1 ? 'item' : 'items'} ·{' '}
+                                    {own ? 'own layout' : 'default layout'}
+                                  </small>
+                                </span>
+                                <span
+                                  className="design-custom-wire"
+                                  aria-hidden="true"
+                                >
+                                  <LayoutWire
+                                    boxes={catalogGrid(layout).wire}
+                                  />
+                                </span>
+                                <select
+                                  value={layout}
+                                  aria-label={`Layout for ${category.name}`}
+                                  onChange={(event) =>
+                                    chooseCategoryLayout(
+                                      category.id,
+                                      event.target.value as CatalogLayout,
+                                    )
+                                  }
+                                >
+                                  <LayoutOptions />
+                                </select>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {filteredCategories.length === 0 && (
+                          <p className="design-custom-empty panel-muted">
+                            No section matches “{categoryFilter.trim()}”.
+                          </p>
+                        )}
+                        <p className="design-fineprint panel-muted">
+                          <ImageIcon size={13} aria-hidden="true" />
+                          <span>
+                            Each section keeps its layout when you move it.
+                            Items without a section use the default layout.
+                            Switching to a repeating layout clears these
+                            choices.
+                          </span>
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {!custom && design.categoryLayouts.length > 0 && (
+                  <div className="design-custom-legacy" role="status">
+                    <p>
+                      <strong>{design.categoryLayouts.length}</strong>{' '}
+                      {design.categoryLayouts.length === 1
+                        ? 'saved section layout still overrides'
+                        : 'saved section layouts still override'}{' '}
+                      this rhythm.
+                    </p>
+                    <div className="design-custom-legacy-actions">
+                      <button
+                        type="button"
+                        className="panel-secondary"
+                        onClick={() => update({ rhythm: 'custom' })}
+                      >
+                        Edit section layouts
+                      </button>
+                      <button
+                        type="button"
+                        className="panel-secondary"
+                        onClick={resetCategoryLayouts}
+                      >
+                        Clear them
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <p className="design-slot-legend">
+                  {catalogLayoutGroups.map((group) => (
+                    <span key={group}>
+                      <strong>{catalogLayoutGroupInfo[group].label}</strong>{' '}
+                      {catalogLayoutGroupInfo[group].hint}
+                    </span>
+                  ))}
+                </p>
+                <p className="design-fineprint panel-muted">
+                  <Wand2 size={13} aria-hidden="true" />
+                  <span>
+                    {rhythmSummary(design)} · the badge on each layout is the
+                    photo shape that section crops to.
+                  </span>
+                </p>
+              </StudioSection>
+
+              <StudioSection
+                id="design-offer"
+                step="03"
+                icon={BadgePercent}
+                title="Shop sale"
+                hint="A percentage off the whole shop or selected categories. Shoppers see a coupon plus a Combo Offer sticker on every discounted category."
+              >
+                <div className="design-offer">
+                  <label className="panel-toggle">
+                    <input
+                      type="checkbox"
+                      checked={design.offerEnabled}
+                      onChange={(event) =>
+                        update({ offerEnabled: event.target.checked })
+                      }
+                    />
+                    Run a sale
+                  </label>
+                  {design.offerEnabled && (
+                    <>
+                      <fieldset className="design-offer-scope">
+                        <legend>Sale applies to</legend>
+                        <div className="design-offer-scope-options">
+                          <label
+                            className={`design-offer-scope-option ${
+                              design.offerScope === 'all' ? 'is-selected' : ''
+                            }`}
                           >
-                            Try again
-                          </button>
+                            <input
+                              type="radio"
+                              name="offer-scope"
+                              checked={design.offerScope === 'all'}
+                              onChange={() => update({ offerScope: 'all' })}
+                            />
+                            <span>
+                              <strong>All shop</strong>
+                              <small>Every item is discounted.</small>
+                            </span>
+                          </label>
+                          <label
+                            className={`design-offer-scope-option ${
+                              design.offerScope === 'categories'
+                                ? 'is-selected'
+                                : ''
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="offer-scope"
+                              checked={design.offerScope === 'categories'}
+                              onChange={() =>
+                                update({ offerScope: 'categories' })
+                              }
+                            />
+                            <span>
+                              <strong>Selected categories</strong>
+                              <small>Only items in the chosen sections.</small>
+                            </span>
+                          </label>
+                        </div>
+                      </fieldset>
+                      {design.offerScope === 'categories' && (
+                        <fieldset className="design-offer-categories">
+                          <legend>
+                            Categories{' '}
+                            <small>
+                              {design.offerCategoryIds.length} selected
+                            </small>
+                          </legend>
+                          {categoryQuery.isLoading ? (
+                            <p className="panel-muted">Loading categories…</p>
+                          ) : categoryQuery.isError ? (
+                            <p className="panel-muted">
+                              Categories couldn’t load.{' '}
+                              <button
+                                type="button"
+                                className="design-offer-link"
+                                onClick={() => void categoryQuery.refetch()}
+                              >
+                                Try again
+                              </button>
+                            </p>
+                          ) : categoryList.length === 0 ? (
+                            <p className="panel-muted">
+                              No categories yet. Create a category first, or run
+                              the sale on the whole shop.
+                            </p>
+                          ) : (
+                            <div className="design-offer-category-list">
+                              {categoryList.map((category) => (
+                                <label
+                                  key={category.id}
+                                  className="design-offer-category"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={design.offerCategoryIds.includes(
+                                      category.id,
+                                    )}
+                                    onChange={() =>
+                                      toggleOfferCategory(category.id)
+                                    }
+                                  />
+                                  <span className="notranslate" dir="auto">
+                                    {category.name}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          )}
+                          {design.offerCategoryIds.length === 0 && (
+                            <p className="design-offer-hint">
+                              Choose at least one category for this sale.
+                            </p>
+                          )}
+                        </fieldset>
+                      )}
+                      <div className="design-offer-grid">
+                        <label className="design-offer-field design-offer-percent">
+                          <span>Discount</span>
+                          <span className="design-offer-input">
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={shopOfferMinPercent}
+                              max={shopOfferMaxPercent}
+                              step={1}
+                              value={offerPercentText}
+                              aria-label="Sale percentage"
+                              onChange={(event) => {
+                                const value = event.target.value;
+                                setOfferPercentText(value);
+                                const percent = Number(value);
+                                if (
+                                  Number.isInteger(percent) &&
+                                  percent >= shopOfferMinPercent &&
+                                  percent <= shopOfferMaxPercent
+                                )
+                                  update({ offerPercent: percent });
+                              }}
+                              onBlur={() =>
+                                setOfferPercentText(String(design.offerPercent))
+                              }
+                            />
+                            <span aria-hidden="true">%</span>
+                          </span>
+                        </label>
+                        <div
+                          className="design-offer-presets"
+                          role="group"
+                          aria-label="Sale presets"
+                        >
+                          {[10, 15, 20, 25, 30].map((percent) => (
+                            <button
+                              key={percent}
+                              type="button"
+                              className={`design-offer-preset ${
+                                design.offerPercent === percent
+                                  ? 'is-selected'
+                                  : ''
+                              }`}
+                              aria-pressed={design.offerPercent === percent}
+                              onClick={() => {
+                                update({ offerPercent: percent });
+                                setOfferPercentText(String(percent));
+                              }}
+                            >
+                              {percent}%
+                            </button>
+                          ))}
+                        </div>
+                        <label className="design-offer-field design-offer-wide">
+                          <span>
+                            Coupon title <small>optional</small>
+                          </span>
+                          <input
+                            type="text"
+                            maxLength={shopOfferTitleLimit}
+                            value={design.offerTitle}
+                            placeholder={headlinePlaceholder}
+                            onChange={(event) =>
+                              update({ offerTitle: event.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="design-offer-field design-offer-wide">
+                          <span>
+                            Small note <small>optional</small>
+                          </span>
+                          <input
+                            type="text"
+                            maxLength={shopOfferNoteLimit}
+                            value={design.offerNote}
+                            placeholder={notePlaceholder}
+                            onChange={(event) =>
+                              update({ offerNote: event.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="design-offer-field">
+                          <span>
+                            Ends <small>optional</small>
+                          </span>
+                          <input
+                            type="date"
+                            value={design.offerEndsAt}
+                            aria-label="Sale end date"
+                            onChange={(event) =>
+                              update({ offerEndsAt: event.target.value })
+                            }
+                          />
+                        </label>
+                        <p className="design-offer-date-hint panel-muted">
+                          Leave the date empty to keep the sale running.
+                          Otherwise the coupon and the cart discount stop after
+                          that day.
                         </p>
-                      ) : categoryList.length === 0 ? (
-                        <p className="panel-muted">
-                          No categories yet. Create a category first, or run the
-                          sale on the whole shop.
-                        </p>
-                      ) : (
-                        <div className="design-offer-category-list">
-                          {categoryList.map((category) => (
+                      </div>
+                      <fieldset className="design-offer-designs">
+                        <legend>Coupon design</legend>
+                        <div className="design-offer-design-options">
+                          {offerDesigns.map((option) => (
                             <label
-                              key={category.id}
-                              className="design-offer-category"
+                              key={option}
+                              className={`design-offer-design-option ${
+                                design.offerDesign === option
+                                  ? 'is-selected'
+                                  : ''
+                              }`}
                             >
                               <input
-                                type="checkbox"
-                                checked={design.offerCategoryIds.includes(
-                                  category.id,
-                                )}
-                                onChange={() =>
-                                  toggleOfferCategory(category.id)
-                                }
+                                type="radio"
+                                name="offer-design"
+                                checked={design.offerDesign === option}
+                                onChange={() => update({ offerDesign: option })}
                               />
-                              <span className="notranslate" dir="auto">
-                                {category.name}
+                              <span>
+                                <strong>{offerDesignInfo[option].label}</strong>
+                                <small>{offerDesignInfo[option].hint}</small>
                               </span>
                             </label>
                           ))}
                         </div>
+                      </fieldset>
+                      <div
+                        className="design-offer-preview"
+                        style={preview.theme as CSSProperties}
+                      >
+                        <p className="panel-eyebrow">SALE COUPON PREVIEW</p>
+                        {design.offerScope === 'categories' &&
+                        design.offerCategoryIds.length === 0 ? (
+                          <p className="panel-muted">
+                            Choose at least one category to preview the coupon.
+                          </p>
+                        ) : !shopOffer(design) ? (
+                          <p className="panel-muted">
+                            This sale has ended. Choose a later end date or
+                            clear it to preview the coupon.
+                          </p>
+                        ) : (
+                          <OfferBanner
+                            key={design.offerDesign}
+                            design={design}
+                            restaurant={preview.restaurant}
+                            cartEnabled={cartEnabled}
+                            shopName={store.name}
+                            shopSlug={store.slug}
+                            logoKey={store.logoKey}
+                          />
+                        )}
+                      </div>
+                      {shopOffer(design) && (
+                        <div
+                          className="design-offer-labels"
+                          style={preview.theme as CSSProperties}
+                        >
+                          <p className="panel-eyebrow">CATEGORY STICKERS</p>
+                          <div className="design-offer-label-row">
+                            {comboLabelVariants.map((variant) => (
+                              <ComboOfferLabel
+                                key={variant}
+                                variant={variant}
+                                percent={design.offerPercent}
+                              />
+                            ))}
+                          </div>
+                          <p className="panel-muted">
+                            Discounted categories wear one of these six Combo
+                            Offer labels. They follow the category order, take
+                            their colors from your shop brand and palette, and
+                            share the same sale percentage as the coupon.
+                          </p>
+                        </div>
                       )}
-                      {design.offerCategoryIds.length === 0 && (
-                        <p className="design-offer-hint">
-                          Choose at least one category for this sale.
-                        </p>
-                      )}
-                    </fieldset>
+                      <p className="design-fineprint panel-muted">
+                        <BadgePercent size={13} aria-hidden="true" />
+                        <span>
+                          {cartEnabled
+                            ? design.offerScope === 'categories'
+                              ? 'The coupon appears on shop pages. Only items in the selected categories are discounted in the cart and the WhatsApp order; other items keep their price.'
+                              : 'The coupon appears on shop pages, and the percentage is deducted from every cart line and the WhatsApp order total.'
+                            : 'Your cart is turned off, so the coupon asks shoppers to mention the sale when they order. Turn the cart on to deduct it automatically.'}
+                        </span>
+                      </p>
+                    </>
                   )}
-                  <div className="design-offer-grid">
-                    <label className="design-offer-field design-offer-percent">
-                      <span>Discount</span>
-                      <span className="design-offer-input">
+                </div>
+              </StudioSection>
+
+              <StudioSection
+                id="design-categories"
+                step="04"
+                icon={ImageIcon}
+                title="Category cards"
+                hint="Give every section a picture and choose how the directory looks."
+              >
+                <LayoutPicker
+                  label="Category cards"
+                  hint="The first stop on your shop page."
+                  layouts={categoryIndexStyles}
+                  info={categoryIndexStyleInfo}
+                  wires={categoryWires}
+                  value={design.categoryIndexStyle}
+                  onChange={(categoryIndexStyle) =>
+                    update({ categoryIndexStyle })
+                  }
+                />
+                <div className="design-toggles design-category-options">
+                  <label className="panel-toggle">
+                    <input
+                      type="checkbox"
+                      checked={design.showCategoryImages}
+                      onChange={(event) =>
+                        update({ showCategoryImages: event.target.checked })
+                      }
+                    />
+                    Show category pictures
+                  </label>
+                  <label className="panel-toggle">
+                    <input
+                      type="checkbox"
+                      checked={design.showCategoryAction}
+                      onChange={(event) =>
+                        update({ showCategoryAction: event.target.checked })
+                      }
+                    />
+                    Show the “Learn more” link
+                  </label>
+                  <label className="panel-toggle">
+                    <input
+                      type="checkbox"
+                      checked={design.splitCategoryTitle}
+                      onChange={(event) =>
+                        update({ splitCategoryTitle: event.target.checked })
+                      }
+                    />
+                    Split the name into two tones
+                  </label>
+                </div>
+                <p className="design-fineprint panel-muted">
+                  <ImageIcon size={13} aria-hidden="true" />
+                  <span>
+                    The badge beside each card style is the picture shape it
+                    crops to. Upload each category picture in{' '}
+                    <Link to="/dashboard/products">
+                      Products / menu → Manage categories
+                    </Link>
+                    {'. '}PNG files with a transparent background sit on the
+                    card color. Phones crop the same picture a little taller, so
+                    keep the subject centred.
+                  </span>
+                </p>
+              </StudioSection>
+
+              <StudioSection
+                id="design-style"
+                step="05"
+                icon={Type}
+                title="Colors & type"
+                hint="Pick a palette and a typeface."
+              >
+                <div className="design-quick-grid">
+                  <div className="design-control">
+                    <strong>Palette</strong>
+                    {design.customColors && (
+                      <small className="design-palette-note panel-muted">
+                        You are using your own colors. Choosing a palette here
+                        replaces them.
+                      </small>
+                    )}
+                    <div className="design-palettes">
+                      {palettes.map((choice) => (
+                        <button
+                          key={choice.key}
+                          type="button"
+                          className={`design-palette ${
+                            !design.customColors &&
+                            design.palette === choice.key
+                              ? 'is-selected'
+                              : ''
+                          }`}
+                          aria-pressed={
+                            !design.customColors &&
+                            design.palette === choice.key
+                          }
+                          onClick={() =>
+                            update({ palette: choice.key, customColors: null })
+                          }
+                        >
+                          <span
+                            className="design-palette-swatch"
+                            style={{
+                              background: choice.surface,
+                              borderColor: choice.ink,
+                            }}
+                          >
+                            <i style={{ background: choice.accent }} />
+                            <b style={{ background: choice.ink }} />
+                          </span>
+                          {choice.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="design-control">
+                    <strong>Type</strong>
+                    <div className="design-typefaces">
+                      {typography.map((choice) => (
+                        <button
+                          key={choice.key}
+                          type="button"
+                          className={`design-typeface ${design.typography === choice.key ? 'is-selected' : ''}`}
+                          aria-pressed={design.typography === choice.key}
+                          onClick={() => update({ typography: choice.key })}
+                        >
+                          <span style={{ fontFamily: choice.display }}>Aa</span>
+                          {choice.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className="design-fineprint panel-muted">
+                  <Palette size={13} aria-hidden="true" />
+                  <span>
+                    Logo lives in{' '}
+                    <Link to="/dashboard/store">Store editor</Link>.
+                  </span>
+                </p>
+              </StudioSection>
+
+              <details
+                id="design-advanced"
+                className="panel-card design-advanced"
+                open={advancedOpen}
+                onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+              >
+                <summary>
+                  <span className="design-advanced-title">
+                    <SlidersHorizontal size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Advanced</strong>
+                      <small>{advancedSummary}</small>
+                    </span>
+                  </span>
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                <div className="design-advanced-body">
+                  <div className="design-advanced-block">
+                    <h3>
+                      <ImageIcon size={13} aria-hidden="true" /> Cover layout
+                    </h3>
+                    <div className="design-heroes">
+                      {heroes.map((choice) => (
+                        <button
+                          key={choice.key}
+                          type="button"
+                          className={`design-hero ${design.hero === choice.key ? 'is-selected' : ''}`}
+                          aria-pressed={design.hero === choice.key}
+                          title={choice.hint}
+                          onClick={() => update({ hero: choice.key })}
+                        >
+                          <span className={`design-hero-art is-${choice.key}`}>
+                            <i />
+                            <b />
+                          </span>
+                          <strong>{choice.label}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="design-advanced-block">
+                    <h3>
+                      <Wand2 size={13} aria-hidden="true" /> Cover style
+                    </h3>
+                    <div
+                      className="design-cover-shapes"
+                      role="group"
+                      aria-label="Cover style"
+                    >
+                      {coverStyles.map((choice) => (
+                        <button
+                          key={choice.key}
+                          type="button"
+                          className={`design-cover-shape ${design.coverShape === choice.key ? 'is-selected' : ''}`}
+                          aria-pressed={design.coverShape === choice.key}
+                          aria-label={`${choice.label}: ${choice.hint}`}
+                          title={choice.hint}
+                          onClick={() => update({ coverShape: choice.key })}
+                        >
+                          <span
+                            className="design-cover-shape-art"
+                            aria-hidden="true"
+                          >
+                            <CoverEdge shape={choice.key} />
+                          </span>
+                          <strong>{choice.label}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="design-advanced-block">
+                    <h3>
+                      <Ruler size={13} aria-hidden="true" /> Spacing & corners
+                    </h3>
+                    <div className="design-control-grid">
+                      <div className="design-control">
+                        <strong>Corners</strong>
+                        <div className="design-shapes">
+                          {shapes.map((choice) => (
+                            <button
+                              key={choice.key}
+                              type="button"
+                              className={`design-shape ${design.shape === choice.key ? 'is-selected' : ''}`}
+                              aria-pressed={design.shape === choice.key}
+                              onClick={() => update({ shape: choice.key })}
+                              title={choice.note}
+                            >
+                              <i style={{ borderRadius: choice.radius }} />
+                              {choice.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="design-control">
+                        <strong>Spacing</strong>
+                        <div className="design-shapes">
+                          {densities.map((choice) => (
+                            <button
+                              key={choice.key}
+                              type="button"
+                              className={`design-shape ${design.density === choice.key ? 'is-selected' : ''}`}
+                              aria-pressed={design.density === choice.key}
+                              onClick={() => update({ density: choice.key })}
+                              title={choice.note}
+                            >
+                              <i className={`design-density ${choice.key}`} />
+                              {choice.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="design-advanced-block">
+                    <h3>
+                      <Eye size={13} aria-hidden="true" /> Product details
+                    </h3>
+                    <div className="design-toggles">
+                      <label className="panel-toggle">
                         <input
-                          type="number"
-                          inputMode="numeric"
-                          min={shopOfferMinPercent}
-                          max={shopOfferMaxPercent}
-                          step={1}
-                          value={offerPercentText}
-                          aria-label="Sale percentage"
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setOfferPercentText(value);
-                            const percent = Number(value);
-                            if (
-                              Number.isInteger(percent) &&
-                              percent >= shopOfferMinPercent &&
-                              percent <= shopOfferMaxPercent
-                            )
-                              update({ offerPercent: percent });
-                          }}
-                          onBlur={() =>
-                            setOfferPercentText(String(design.offerPercent))
+                          type="checkbox"
+                          checked={design.showProductImages}
+                          onChange={(event) =>
+                            update({ showProductImages: event.target.checked })
                           }
                         />
-                        <span aria-hidden="true">%</span>
-                      </span>
-                    </label>
-                    <div
-                      className="design-offer-presets"
-                      role="group"
-                      aria-label="Sale presets"
-                    >
-                      {[10, 15, 20, 25, 30].map((percent) => (
-                        <button
-                          key={percent}
-                          type="button"
-                          className={`design-offer-preset ${
-                            design.offerPercent === percent ? 'is-selected' : ''
-                          }`}
-                          aria-pressed={design.offerPercent === percent}
-                          onClick={() => {
-                            update({ offerPercent: percent });
-                            setOfferPercentText(String(percent));
-                          }}
-                        >
-                          {percent}%
-                        </button>
-                      ))}
-                    </div>
-                    <label className="design-offer-field design-offer-wide">
-                      <span>
-                        Coupon title <small>optional</small>
-                      </span>
-                      <input
-                        type="text"
-                        maxLength={shopOfferTitleLimit}
-                        value={design.offerTitle}
-                        placeholder={headlinePlaceholder}
-                        onChange={(event) =>
-                          update({ offerTitle: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="design-offer-field design-offer-wide">
-                      <span>
-                        Small note <small>optional</small>
-                      </span>
-                      <input
-                        type="text"
-                        maxLength={shopOfferNoteLimit}
-                        value={design.offerNote}
-                        placeholder={notePlaceholder}
-                        onChange={(event) =>
-                          update({ offerNote: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="design-offer-field">
-                      <span>
-                        Ends <small>optional</small>
-                      </span>
-                      <input
-                        type="date"
-                        value={design.offerEndsAt}
-                        aria-label="Sale end date"
-                        onChange={(event) =>
-                          update({ offerEndsAt: event.target.value })
-                        }
-                      />
-                    </label>
-                    <p className="design-offer-date-hint panel-muted">
-                      Leave the date empty to keep the sale running. Otherwise
-                      the coupon and the cart discount stop after that day.
-                    </p>
-                  </div>
-                  <fieldset className="design-offer-designs">
-                    <legend>Coupon design</legend>
-                    <div className="design-offer-design-options">
-                      {offerDesigns.map((option) => (
-                        <label
-                          key={option}
-                          className={`design-offer-design-option ${
-                            design.offerDesign === option ? 'is-selected' : ''
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="offer-design"
-                            checked={design.offerDesign === option}
-                            onChange={() => update({ offerDesign: option })}
-                          />
-                          <span>
-                            <strong>{offerDesignInfo[option].label}</strong>
-                            <small>{offerDesignInfo[option].hint}</small>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <div
-                    className="design-offer-preview"
-                    style={preview.theme as CSSProperties}
-                  >
-                    <p className="panel-eyebrow">SALE COUPON PREVIEW</p>
-                    {design.offerScope === 'categories' &&
-                    design.offerCategoryIds.length === 0 ? (
-                      <p className="panel-muted">
-                        Choose at least one category to preview the coupon.
-                      </p>
-                    ) : !shopOffer(design) ? (
-                      <p className="panel-muted">
-                        This sale has ended. Choose a later end date or clear it
-                        to preview the coupon.
-                      </p>
-                    ) : (
-                      <OfferBanner
-                        key={design.offerDesign}
-                        design={design}
-                        restaurant={preview.restaurant}
-                        cartEnabled={cartEnabled}
-                        shopName={store.name}
-                        shopSlug={store.slug}
-                        logoKey={store.logoKey}
-                      />
-                    )}
-                  </div>
-                  {shopOffer(design) && (
-                    <div
-                      className="design-offer-labels"
-                      style={preview.theme as CSSProperties}
-                    >
-                      <p className="panel-eyebrow">CATEGORY STICKERS</p>
-                      <div className="design-offer-label-row">
-                        {comboLabelVariants.map((variant) => (
-                          <ComboOfferLabel
-                            key={variant}
-                            variant={variant}
-                            percent={design.offerPercent}
-                          />
-                        ))}
-                      </div>
-                      <p className="panel-muted">
-                        Discounted categories wear one of these six Combo Offer
-                        labels. They follow the category order, take their
-                        colors from your shop brand and palette, and share the
-                        same sale percentage as the coupon.
-                      </p>
-                    </div>
-                  )}
-                  <p className="design-fineprint panel-muted">
-                    <BadgePercent size={13} aria-hidden="true" />
-                    <span>
-                      {cartEnabled
-                        ? design.offerScope === 'categories'
-                          ? 'The coupon appears on shop pages. Only items in the selected categories are discounted in the cart and the WhatsApp order; other items keep their price.'
-                          : 'The coupon appears on shop pages, and the percentage is deducted from every cart line and the WhatsApp order total.'
-                        : 'Your cart is turned off, so the coupon asks shoppers to mention the sale when they order. Turn the cart on to deduct it automatically.'}
-                    </span>
-                  </p>
-                </>
-              )}
-            </div>
-          </StudioSection>
-
-          <StudioSection
-            id="design-categories"
-            step="04"
-            icon={ImageIcon}
-            title="Category cards"
-            hint="Give every section a picture and choose how the directory looks."
-          >
-            <LayoutPicker
-              label="Category cards"
-              hint="The first stop on your shop page."
-              layouts={categoryIndexStyles}
-              info={categoryIndexStyleInfo}
-              wires={categoryWires}
-              value={design.categoryIndexStyle}
-              onChange={(categoryIndexStyle) => update({ categoryIndexStyle })}
-            />
-            <div className="design-toggles design-category-options">
-              <label className="panel-toggle">
-                <input
-                  type="checkbox"
-                  checked={design.showCategoryImages}
-                  onChange={(event) =>
-                    update({ showCategoryImages: event.target.checked })
-                  }
-                />
-                Show category pictures
-              </label>
-              <label className="panel-toggle">
-                <input
-                  type="checkbox"
-                  checked={design.showCategoryAction}
-                  onChange={(event) =>
-                    update({ showCategoryAction: event.target.checked })
-                  }
-                />
-                Show the “Learn more” link
-              </label>
-              <label className="panel-toggle">
-                <input
-                  type="checkbox"
-                  checked={design.splitCategoryTitle}
-                  onChange={(event) =>
-                    update({ splitCategoryTitle: event.target.checked })
-                  }
-                />
-                Split the name into two tones
-              </label>
-            </div>
-            <p className="design-fineprint panel-muted">
-              <ImageIcon size={13} aria-hidden="true" />
-              <span>
-                The badge beside each card style is the picture shape it crops
-                to. Upload each category picture in{' '}
-                <Link to="/dashboard/products">
-                  Products / menu → Manage categories
-                </Link>
-                {'. '}PNG files with a transparent background sit on the card
-                colour. Phones crop the same picture a little taller, so keep
-                the subject centred.
-              </span>
-            </p>
-          </StudioSection>
-
-          <StudioSection
-            id="design-style"
-            step="05"
-            icon={Type}
-            title="Colors & type"
-            hint="Keep it simple: one palette, one type."
-          >
-            <div className="design-quick-grid">
-              <div className="design-control">
-                <strong>Palette</strong>
-                <div className="design-palettes">
-                  {palettes.map((choice) => (
-                    <button
-                      key={choice.key}
-                      type="button"
-                      className={`design-palette ${design.palette === choice.key ? 'is-selected' : ''}`}
-                      aria-pressed={design.palette === choice.key}
-                      onClick={() => update({ palette: choice.key })}
-                    >
-                      <span
-                        className="design-palette-swatch"
-                        style={{
-                          background: choice.surface,
-                          borderColor: choice.ink,
-                        }}
-                      >
-                        <i style={{ background: choice.accent }} />
-                        <b style={{ background: choice.ink }} />
-                      </span>
-                      {choice.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="design-control">
-                <strong>Type</strong>
-                <div className="design-typefaces">
-                  {typography.map((choice) => (
-                    <button
-                      key={choice.key}
-                      type="button"
-                      className={`design-typeface ${design.typography === choice.key ? 'is-selected' : ''}`}
-                      aria-pressed={design.typography === choice.key}
-                      onClick={() => update({ typography: choice.key })}
-                    >
-                      <span style={{ fontFamily: choice.display }}>Aa</span>
-                      {choice.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <p className="design-fineprint panel-muted">
-              <Palette size={13} aria-hidden="true" />
-              <span>
-                Main colour and logo live in{' '}
-                <Link to="/dashboard/store">Store editor</Link>.
-              </span>
-            </p>
-          </StudioSection>
-
-          <details
-            id="design-advanced"
-            className="panel-card design-advanced"
-            open={advancedOpen}
-            onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
-          >
-            <summary>
-              <span className="design-advanced-title">
-                <SlidersHorizontal size={16} aria-hidden="true" />
-                <span>
-                  <strong>Advanced</strong>
-                  <small>{advancedSummary}</small>
-                </span>
-              </span>
-              <ChevronDown size={18} aria-hidden="true" />
-            </summary>
-            <div className="design-advanced-body">
-              <div className="design-advanced-block">
-                <h3>
-                  <ImageIcon size={13} aria-hidden="true" /> Cover layout
-                </h3>
-                <div className="design-heroes">
-                  {heroes.map((choice) => (
-                    <button
-                      key={choice.key}
-                      type="button"
-                      className={`design-hero ${design.hero === choice.key ? 'is-selected' : ''}`}
-                      aria-pressed={design.hero === choice.key}
-                      title={choice.hint}
-                      onClick={() => update({ hero: choice.key })}
-                    >
-                      <span className={`design-hero-art is-${choice.key}`}>
-                        <i />
-                        <b />
-                      </span>
-                      <strong>{choice.label}</strong>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="design-advanced-block">
-                <h3>
-                  <Wand2 size={13} aria-hidden="true" /> Cover style
-                </h3>
-                <div
-                  className="design-cover-shapes"
-                  role="group"
-                  aria-label="Cover style"
-                >
-                  {coverStyles.map((choice) => (
-                    <button
-                      key={choice.key}
-                      type="button"
-                      className={`design-cover-shape ${design.coverShape === choice.key ? 'is-selected' : ''}`}
-                      aria-pressed={design.coverShape === choice.key}
-                      aria-label={`${choice.label}: ${choice.hint}`}
-                      title={choice.hint}
-                      onClick={() => update({ coverShape: choice.key })}
-                    >
-                      <span
-                        className="design-cover-shape-art"
-                        aria-hidden="true"
-                      >
-                        <CoverEdge shape={choice.key} />
-                      </span>
-                      <strong>{choice.label}</strong>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="design-advanced-block">
-                <h3>
-                  <Ruler size={13} aria-hidden="true" /> Spacing & corners
-                </h3>
-                <div className="design-control-grid">
-                  <div className="design-control">
-                    <strong>Corners</strong>
-                    <div className="design-shapes">
-                      {shapes.map((choice) => (
-                        <button
-                          key={choice.key}
-                          type="button"
-                          className={`design-shape ${design.shape === choice.key ? 'is-selected' : ''}`}
-                          aria-pressed={design.shape === choice.key}
-                          onClick={() => update({ shape: choice.key })}
-                          title={choice.note}
-                        >
-                          <i style={{ borderRadius: choice.radius }} />
-                          {choice.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="design-control">
-                    <strong>Spacing</strong>
-                    <div className="design-shapes">
-                      {densities.map((choice) => (
-                        <button
-                          key={choice.key}
-                          type="button"
-                          className={`design-shape ${design.density === choice.key ? 'is-selected' : ''}`}
-                          aria-pressed={design.density === choice.key}
-                          onClick={() => update({ density: choice.key })}
-                          title={choice.note}
-                        >
-                          <i className={`design-density ${choice.key}`} />
-                          {choice.label}
-                        </button>
-                      ))}
+                        Show product photos
+                      </label>
+                      <label className="panel-toggle">
+                        <input
+                          type="checkbox"
+                          checked={design.showProductDescriptions}
+                          onChange={(event) =>
+                            update({
+                              showProductDescriptions: event.target.checked,
+                            })
+                          }
+                        />
+                        Show product descriptions
+                      </label>
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="design-advanced-block">
-                <h3>
-                  <Eye size={13} aria-hidden="true" /> Product details
-                </h3>
-                <div className="design-toggles">
-                  <label className="panel-toggle">
-                    <input
-                      type="checkbox"
-                      checked={design.showProductImages}
-                      onChange={(event) =>
-                        update({ showProductImages: event.target.checked })
-                      }
-                    />
-                    Show product photos
-                  </label>
-                  <label className="panel-toggle">
-                    <input
-                      type="checkbox"
-                      checked={design.showProductDescriptions}
-                      onChange={(event) =>
-                        update({
-                          showProductDescriptions: event.target.checked,
-                        })
-                      }
-                    />
-                    Show product descriptions
-                  </label>
-                </div>
-              </div>
-            </div>
-          </details>
+              </details>
+            </>
+          )}
 
           {error && <Notice error>{error}</Notice>}
           {notice && <Notice>{notice}</Notice>}
@@ -1592,7 +1848,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
               }
             >
               <DesignPreviewStage
-                store={store}
+                store={previewStore}
                 design={design}
                 compact
                 categories={previewCategories}
@@ -1610,7 +1866,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
             <Wand2 size={13} aria-hidden="true" />
             <span>
               {postLayoutInfo[design.postsLayout].label} posts ·{' '}
-              {rhythmSummary(design)}. Sample content, your real layout — open
+              {rhythmSummary(design)}. Sample content, your real design — open
               the preview before saving.
             </span>
           </p>
@@ -1637,14 +1893,16 @@ function DesignStudio({ store }: { store: OwnerStore }) {
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            className="design-remove"
-            onClick={() => void removeDesign()}
-            disabled={busy}
-          >
-            Remove custom design
-          </button>
+          {fineTune && savedDesignExists && (
+            <button
+              type="button"
+              className="design-remove"
+              onClick={() => void removeDesign()}
+              disabled={busy}
+            >
+              Remove custom design
+            </button>
+          )}
         </aside>
       </div>
       {previewOpen && (
@@ -1656,7 +1914,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           }
         >
           <DesignPreviewDialog
-            store={store}
+            store={previewStore}
             design={design}
             categories={previewCategories}
             dirty={dirty}

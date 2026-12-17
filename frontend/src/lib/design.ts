@@ -53,6 +53,13 @@ export const designPalettes = [
 ] as const;
 export type DesignPalette = (typeof designPalettes)[number];
 
+/** The three page colors a storefront paints; custom values override a palette. */
+export interface DesignColorSet {
+  surface: string;
+  ink: string;
+  accent: string;
+}
+
 export const designTypographies = [
   'modern',
   'editorial',
@@ -251,6 +258,11 @@ export interface ShopOffer {
 export interface DesignSettingsInput {
   template?: string | null;
   palette?: string | null;
+  customColors?: {
+    surface?: string | null;
+    ink?: string | null;
+    accent?: string | null;
+  } | null;
   typography?: string | null;
   shape?: string | null;
   density?: string | null;
@@ -283,6 +295,7 @@ export interface DesignSettingsInput {
 export interface StoreDesign {
   template: DesignTemplate;
   palette: DesignPalette;
+  customColors: DesignColorSet | null;
   typography: DesignTypography;
   shape: DesignShape;
   density: DesignDensity;
@@ -308,6 +321,15 @@ export interface StoreDesign {
   offerDesign: OfferDesign;
   showProductImages: boolean;
   showProductDescriptions: boolean;
+}
+
+/** Normalize a 3- or 6-digit hex color; null when the value is not one. */
+export function normalizeHexColor(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^#?([\da-f]{3}|[\da-f]{6})$/iu.exec(value.trim());
+  if (!match) return null;
+  const hex = match[1]!.toLowerCase();
+  return `#${hex.length === 3 ? [...hex].map((char) => char + char).join('') : hex}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -367,6 +389,34 @@ const paletteTokens: Record<
     label: 'Night',
   },
 };
+
+function normalizedCustomColors(
+  value: DesignSettingsInput['customColors'],
+  palette: DesignPalette,
+): DesignColorSet | null {
+  if (!value || typeof value !== 'object') return null;
+  const base = paletteTokens[palette];
+  const surface = normalizeHexColor(value.surface);
+  const ink = normalizeHexColor(value.ink);
+  const accent = normalizeHexColor(value.accent);
+  if (!surface && !ink && !accent) return null;
+  return {
+    surface: surface ?? base.surface,
+    ink: ink ?? base.ink,
+    accent: accent ?? base.accent,
+  };
+}
+
+/** The colors the storefront paints: custom values win over the palette. */
+export function designColors(design: StoreDesign): DesignColorSet {
+  if (design.customColors) return design.customColors;
+  const palette = paletteTokens[design.palette];
+  return {
+    surface: palette.surface,
+    ink: palette.ink,
+    accent: palette.accent,
+  };
+}
 
 const typographyTokens: Record<
   DesignTypography,
@@ -803,6 +853,7 @@ export const designPresets: readonly DesignPreset[] = [
 export const defaultDesign: StoreDesign = {
   template: 'studio',
   palette: 'ivory',
+  customColors: null,
   typography: 'modern',
   shape: 'soft',
   density: 'balanced',
@@ -856,7 +907,8 @@ export function hasSavedDesign(settings?: unknown): boolean {
     typeof value.categoryIndexStyle === 'string' ||
     typeof value.offerDesign === 'string' ||
     typeof value.offerEnabled === 'boolean' ||
-    Array.isArray(value.categoryLayouts)
+    Array.isArray(value.categoryLayouts) ||
+    (typeof value.customColors === 'object' && value.customColors !== null)
   );
 }
 
@@ -961,9 +1013,11 @@ export function normalizeDesign(
   settings?: DesignSettingsInput | null,
 ): StoreDesign {
   const raw = settings ?? {};
+  const palette = pick(raw.palette, designPalettes, defaultDesign.palette);
   return {
     template: pick(raw.template, designTemplates, defaultDesign.template),
-    palette: pick(raw.palette, designPalettes, defaultDesign.palette),
+    palette,
+    customColors: normalizedCustomColors(raw.customColors, palette),
     typography: pick(
       raw.typography,
       designTypographies,
@@ -1138,12 +1192,16 @@ function hslToHex(hue: number, saturation: number, lightness: number): string {
 export function saleLabelTheme(
   primary: string,
   palette?: DesignPalette,
+  customColors?: Pick<DesignColorSet, 'surface' | 'accent'> | null,
 ): Record<string, string> {
   const brand = hexToHsl(primary) ?? { h: 160, s: 0.36, l: 0.23 };
   const accent = hexToHsl(
-    palette ? paletteTokens[palette].accent : '#ffc21a',
+    customColors?.accent ??
+      (palette ? paletteTokens[palette].accent : '#ffc21a'),
   ) ?? { h: 42, s: 0.95, l: 0.56 };
-  const surface = palette ? paletteTokens[palette].surface : '#ffffff';
+  const surface =
+    customColors?.surface ??
+    (palette ? paletteTokens[palette].surface : '#ffffff');
   const boost = (value: number, floor: number) =>
     value < 0.08 ? value : Math.max(value, Math.min(0.95, floor));
   return {
@@ -1230,6 +1288,7 @@ export function designWithPreset(
   return {
     template: preset.id,
     palette: preset.palette,
+    customColors: null,
     typography: preset.typography,
     shape: preset.shape,
     density: preset.density,
@@ -1315,14 +1374,14 @@ export function rhythmSummary(design: StoreDesign): string {
 
 /** CSS custom properties consumed by the storefront stylesheets. */
 export function designTheme(design: StoreDesign): Record<string, string> {
-  const palette = paletteTokens[design.palette];
+  const colors = designColors(design);
   const type = typographyTokens[design.typography];
   const shape = shapeTokens[design.shape];
   const density = densityTokens[design.density];
   return {
-    '--brand-surface': palette.surface,
-    '--brand-ink': palette.ink,
-    '--brand-secondary': palette.accent,
+    '--brand-surface': colors.surface,
+    '--brand-ink': colors.ink,
+    '--brand-secondary': colors.accent,
     '--shop-font-display': type.display,
     '--shop-font-body': type.body,
     '--shop-display-weight': type.weight,

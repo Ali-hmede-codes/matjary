@@ -418,6 +418,26 @@ test('a saved design paints the shop while unsaved shops keep the legacy look', 
   );
 });
 
+test('custom colors replace the palette while the brand color stays primary', () => {
+  const themed = storePresentation({
+    storeType: 'ecommerce',
+    brandColor: '#123456',
+    designSettings: {
+      palette: 'sand',
+      customColors: {
+        surface: '#fff7e6',
+        ink: '#2b1a0f',
+        accent: '#c4512d',
+      },
+    },
+  });
+  assert.equal(themed.theme['--brand-primary'], '#123456');
+  assert.equal(themed.theme['--brand-surface'], '#fff7e6');
+  assert.equal(themed.theme['--brand-ink'], '#2b1a0f');
+  assert.equal(themed.theme['--brand-secondary'], '#c4512d');
+  assert.equal(themed.design?.palette, 'sand');
+});
+
 test('menu shops keep a menu signal in share descriptions', () => {
   const line = 'Browse the menu at Alabdalla — dishes, prices, and photos.';
   // The menu line leads so a long owner description cannot truncate it away.

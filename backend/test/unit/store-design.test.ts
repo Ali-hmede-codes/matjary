@@ -35,6 +35,11 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
     designErrors({
       template: 'atelier',
       palette: 'ivory',
+      customColors: {
+        surface: '#FFFFFF',
+        ink: '#112233',
+        accent: '#445566',
+      },
       typography: 'editorial',
       shape: 'soft',
       density: 'airy',
@@ -74,12 +79,18 @@ test('store design DTO accepts the studio vocabulary and rejects unknown keys', 
     }).length,
     0,
   );
+  assert.equal(designErrors({ customColors: null }).length, 0);
   for (const value of [
     { template: 'not-a-template' },
     { postsLayout: 'carousel-of-doom' },
     { coverShape: 'split' },
     { coverShape: 'not-an-edge' },
     { palette: 'neon' },
+    { customColors: { surface: 'red' } },
+    { customColors: { ink: '#12345' } },
+    { customColors: { accent: '#1234567' } },
+    { customColors: { surface: '#ffffff', highlight: '#ffffff' } },
+    { customColors: { surface: 123 } },
     { rhythm: 'every3' },
     { rhythm: 'every7' },
     { thirdLayout: 'nope' },
@@ -162,6 +173,11 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
     {
       template: 'table',
       palette: 'sand',
+      customColors: {
+        surface: '#ABCDEF',
+        ink: 'not-a-color',
+        accent: '#00FF00',
+      },
       coverShape: 'waves',
       postsLayout: 'grid',
       thirdLayout: 'menu',
@@ -193,6 +209,7 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
   assert.deepEqual(stored, {
     template: 'table',
     palette: 'sand',
+    customColors: { surface: '#abcdef', accent: '#00ff00' },
     coverShape: 'waves',
     postsLayout: 'grid',
     thirdLayout: 'menu',
@@ -235,6 +252,14 @@ test('saved design drops stale categories, duplicates, and foreign values', () =
   });
   // An empty object is a valid reset, not a null save.
   assert.deepEqual(storedDesignSettings({}, []), {});
+  assert.deepEqual(
+    storedDesignSettings(
+      { customColors: { surface: 'red', ink: '#12345' } },
+      [],
+    ),
+    {},
+  );
+  assert.deepEqual(storedDesignSettings({ customColors: null }, []), {});
   // A category sale keeps only the owner's live categories, and a real
   // calendar day; a malformed one is dropped rather than silently applied.
   assert.deepEqual(

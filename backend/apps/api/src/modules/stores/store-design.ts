@@ -47,6 +47,9 @@ const OFFER_TEXT_KEYS = [
   ['offerNote', SHOP_OFFER_NOTE_MAX_LENGTH],
 ] as const;
 
+const CUSTOM_COLOR_KEYS = ['surface', 'ink', 'accent'] as const;
+const COLOR_PATTERN = /^#[0-9a-f]{6}$/iu;
+
 /**
  * Copy only the studio fields the storefront understands and drop overrides
  * that point at a category outside this store. The DTO already rejects unknown
@@ -67,6 +70,19 @@ export function storedDesignSettings(
   for (const key of BOOLEAN_KEYS) {
     const value = settings[key];
     if (typeof value === 'boolean') result[key] = value;
+  }
+  if (
+    settings.customColors &&
+    typeof settings.customColors === 'object' &&
+    !Array.isArray(settings.customColors)
+  ) {
+    const colors: NonNullable<DesignSettings['customColors']> = {};
+    for (const key of CUSTOM_COLOR_KEYS) {
+      const value = settings.customColors[key];
+      if (typeof value === 'string' && COLOR_PATTERN.test(value))
+        colors[key] = value.toLowerCase();
+    }
+    if (Object.keys(colors).length) result.customColors = colors;
   }
   // The offer percentage is a number, and the headline/note carry more copy
   // than the 40-character code keys above. Keep them inside the same "small,

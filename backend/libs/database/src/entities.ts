@@ -152,6 +152,13 @@ export interface DesignSettings {
   // code-owned key so a stale row still renders with sensible fallbacks.
   template?: string;
   palette?: string;
+  // Owner-picked page colors. Each slot overrides the same color in the
+  // palette; missing or malformed slots keep the palette value.
+  customColors?: {
+    surface?: string;
+    ink?: string;
+    accent?: string;
+  } | null;
   typography?: string;
   shape?: string;
   density?: string;

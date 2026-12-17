@@ -61,6 +61,130 @@
   font-size: 12px;
 }
 
+/* ---------- Simple / Fine-tune switch and custom colors ---------- */
+.design-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.panel-app .design-mode-switch button.design-mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--panel-ink);
+  text-align: start;
+}
+.panel-app .design-mode-switch button.design-mode-option:hover {
+  border-color: transparent;
+  background: #f5f8f2;
+}
+.panel-app .design-mode-switch button.design-mode-option.is-selected {
+  border-color: #c3d3ba;
+  background: #eef3e8;
+  color: var(--panel-green);
+}
+.design-mode-option strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.design-mode-option small {
+  color: var(--panel-muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.design-color-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.panel-app .design-color-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.panel-app .design-color-field:hover {
+  border-color: #b9c8be;
+}
+.panel-app .design-color-field input[type='color'] {
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 0;
+  padding: 3px;
+  border: 1px solid #ced8ce;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.panel-app
+  .design-color-field
+  input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.panel-app .design-color-field input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+.panel-app .design-color-field input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+.design-color-copy {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.design-color-copy strong {
+  font-size: 12px;
+}
+.design-color-copy small {
+  color: var(--panel-muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.design-color-value {
+  flex: 0 0 auto;
+  color: #7a877f;
+  font-family: 'DM Sans Variable', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.design-color-control + .design-quick-grid {
+  margin-top: 16px;
+}
+.design-palette-note {
+  display: block;
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 /* ---------- Section rhythm: same / repeat 2 / repeat 3 / custom ---------- */
 .design-pattern-options {
   display: grid;
@@ -1268,6 +1392,11 @@
   .design-studio-preview {
     position: static;
   }
+  /* The phone save bar below carries Save, Undo and Preview while there are
+     changes; the sticky sidebar copy would only overlap the preview. */
+  .design-save-bar {
+    display: none;
+  }
   .design-mobile-save {
     position: fixed;
     z-index: 40;
@@ -1300,6 +1429,9 @@
 @media (max-width: 720px) {
   .settings-section.design-card {
     padding: 14px;
+  }
+  .design-color-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .design-control-grid {
     grid-template-columns: minmax(0, 1fr);

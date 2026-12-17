@@ -10,6 +10,7 @@ import {
   designTheme,
   hasSavedDesign,
   normalizeDesign,
+  normalizeHexColor,
   saleLabelTheme,
   type CatalogLayout,
 } from './design.ts';
@@ -441,6 +442,16 @@ export function storeMap(location: Store['location']) {
   };
 }
 
+/** The shop's primary color, falling back to its type's brand default. */
+export function storePrimaryColor(
+  store: Pick<Store, 'brandColor'> & { storeType?: Store['storeType'] },
+): string {
+  return (
+    normalizeHexColor(store.brandColor) ??
+    (store.storeType === 'restaurant_menu' ? '#994a2c' : '#254e40')
+  );
+}
+
 export function storePresentation(
   store: Pick<Store, 'brandColor'> & {
     storeType?: Store['storeType'];
@@ -448,13 +459,7 @@ export function storePresentation(
   },
 ) {
   const restaurant = store.storeType === 'restaurant_menu';
-  const fallback = restaurant ? '#994a2c' : '#254e40';
-  const input = store.brandColor ?? '';
-  const primary = /^#[\da-f]{6}$/iu.test(input)
-    ? input
-    : /^#[\da-f]{3}$/iu.test(input)
-      ? `#${[...input.slice(1)].map((char) => char + char).join('')}`
-      : fallback;
+  const primary = storePrimaryColor(store);
   // Shops saved before the design studio keep the exact legacy storefront:
   // only stores with real studio keys get palette, font and layout tokens.
   const design = hasSavedDesign(store.designSettings)
@@ -473,7 +478,9 @@ export function storePresentation(
     '--brand-on-primary': contrastColor(primary),
     ...designTokens,
     // The sale labels follow the shop's brand hue and palette automatically.
-    ...(design ? saleLabelTheme(primary, design.palette) : {}),
+    ...(design
+      ? saleLabelTheme(primary, design.palette, design.customColors)
+      : {}),
   };
   return {
     restaurant,
