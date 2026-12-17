@@ -68,7 +68,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Product, ProductStatus } from '../../libs/database/src/entities';
-import { assertMediaAttachment } from '../../libs/database/src/media-target';
+import {
+  assertMediaAttachment,
+  attachProductImage,
+} from '../../libs/database/src/media-target';
 import {
   mediaAssetIdFromKey,
   storeBrandCardKey,
@@ -206,6 +209,34 @@ test('store and product images require the correct owner, target, readiness and 
     media.authorizeDownload('image-key', 'owner'),
     NotFoundException,
   );
+});
+
+test('processed product images attach once to their product', async () => {
+  const product = Object.assign(new Product(), {
+    id: 'product',
+    imageKeys: ['one'],
+  });
+  const manager = {
+    findOne: async (target: unknown, options?: { where?: { id?: string } }) =>
+      target === Product && options?.where?.id === product.id ? product : null,
+    update: async (
+      target: unknown,
+      where: { id: string },
+      changes: { imageKeys: string[] },
+    ) => {
+      if (target !== Product || where.id !== product.id) return { affected: 0 };
+      product.imageKeys = changes.imageKeys;
+      return { affected: 1 };
+    },
+  } as unknown as EntityManager;
+  assert.equal(await attachProductImage(manager, 'product', 'two'), true);
+  assert.deepEqual(product.imageKeys, ['one', 'two']);
+  assert.equal(await attachProductImage(manager, 'product', 'two'), false);
+  assert.deepEqual(product.imageKeys, ['one', 'two']);
+  assert.equal(await attachProductImage(manager, 'missing', 'three'), false);
+  product.imageKeys = Array.from({ length: 20 }, (_, index) => `key-${index}`);
+  assert.equal(await attachProductImage(manager, 'product', 'extra'), false);
+  assert.equal(product.imageKeys.length, 20);
 });
 
 test('category pictures are public only while an active shop uses them', async () => {

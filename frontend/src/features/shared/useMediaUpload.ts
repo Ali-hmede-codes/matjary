@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../lib/api';
+import { optimizeImageFile } from '../../lib/image-optimize';
 import { getJson, mutate, panelError } from './panel-api';
 
 export type UploadPurpose =
@@ -28,10 +29,41 @@ export interface UploadedMedia {
   key: string;
 }
 
+const UPLOAD_TIMEOUT_MS = 300_000;
+const UPLOAD_ATTEMPTS = 4;
+const COMPLETE_ATTEMPTS = 3;
+// Images normally finish well within this window. A job still running after
+// five minutes is unusual enough that the owner gets a manual check button
+// again instead of an endlessly locked picker.
+const PROCESSING_WAIT_MS = 5 * 60 * 1000;
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+}
+
+/** Errors worth retrying: offline blips, timeouts, throttling and server 5xx. */
+function transient(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return error.status === 408 || error.status === 429 || error.status >= 500;
+  }
+  return true;
+}
+
+function preferredVariant(status: MediaStatus) {
+  return (
+    status.variants
+      .filter(
+        (v) =>
+          v.mimeType === (status.kind === 'video' ? 'video/mp4' : 'image/webp'),
+      )
+      .sort((a, b) => Math.abs(a.width - 1080) - Math.abs(b.width - 1080))[0] ??
+    status.variants[0]
+  );
+}
+
 // The editor and the story composer share one upload pipeline: negotiate a
-// pending asset, PUT the bytes, mark it complete, then poll until the worker
-// has processed it. Keeping it in a hook means both flows get the same abort,
-// progress, and cleanup behavior.
+// pending asset, shrink large photos in the browser, PUT the bytes with retry,
+// mark it complete, then keep polling until the worker has processed it.
 export function useMediaUpload({
   targetId,
   purpose,
@@ -71,40 +103,76 @@ export function useMediaUpload({
     };
   }, []);
 
+  async function completeMedia(id: string) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await mutate(`media/${id}/complete`);
+        return;
+      } catch (e) {
+        if (!alive.current || !transient(e) || attempt >= COMPLETE_ATTEMPTS)
+          throw e;
+        await sleep(attempt * 700);
+      }
+    }
+  }
+
   async function finish(id: string) {
     const waitingSince = Date.now();
-    // One-second polls keep the wait short: encoding now finishes in a few
-    // seconds, and a completed job should not sit unseen for two.
-    for (let n = 0; n < 90; n++) {
-      if (!alive.current) return;
-      const status = await getJson<MediaStatus>(`media/${id}`);
+    let delay = 800;
+
+    while (alive.current) {
+      let status: MediaStatus;
+      try {
+        status = await getJson<MediaStatus>(`media/${id}`);
+      } catch (e) {
+        if (!alive.current) return;
+        if (!transient(e)) throw e;
+        delay = Math.min(5000, delay + 800);
+        setProgress(
+          'Uploaded. Waiting for the connection… we will keep checking automatically.',
+        );
+        if (Date.now() - waitingSince >= PROCESSING_WAIT_MS) {
+          setProgress(
+            'Still processing. The file is safe; you can check again when the connection returns.',
+          );
+          return;
+        }
+        await sleep(delay);
+        continue;
+      }
       if (status.status === 'failed') {
         setPendingId(undefined);
         throw new Error('invalid-media');
       }
       if (status.status === 'ready') {
-        const preferred =
-          status.variants
-            .filter(
-              (v) =>
-                v.mimeType ===
-                (status.kind === 'video' ? 'video/mp4' : 'image/webp'),
-            )
-            .sort(
-              (a, b) => Math.abs(a.width - 1080) - Math.abs(b.width - 1080),
-            )[0] ?? status.variants[0];
+        const preferred = preferredVariant(status);
         if (!preferred) throw new Error('invalid-media');
         ready.current({ id, key: preferred.key });
         setPendingId(undefined);
         setProgress(readyMessage);
         return;
       }
+      // A completion request can be lost after the upload finished. Re-send it
+      // while the asset is still pending instead of waiting for a manual click.
+      if (status.status === 'pending') {
+        try {
+          await completeMedia(id);
+        } catch (e) {
+          if (!alive.current || !transient(e)) throw e;
+        }
+      }
       setProgress(
         `Uploaded. Finishing in the background… ${Math.max(1, Math.round((Date.now() - waitingSince) / 1000))}s`,
       );
-      await new Promise((resolve) => window.setTimeout(resolve, 1000));
+      if (Date.now() - waitingSince >= PROCESSING_WAIT_MS) {
+        setProgress(
+          'Still processing. The file is safe; you can check again in a moment.',
+        );
+        return;
+      }
+      await sleep(delay);
+      delay = Math.min(2500, delay + 300);
     }
-    setProgress('Still processing. You can check again in a moment.');
   }
 
   async function check() {
@@ -113,9 +181,6 @@ export function useMediaUpload({
     setBusy(true);
     setError('');
     try {
-      const status = await getJson<MediaStatus>(`media/${pendingId}`);
-      if (status.status === 'pending')
-        await mutate(`media/${pendingId}/complete`);
       await finish(pendingId);
     } catch (e) {
       setError(
@@ -149,10 +214,15 @@ export function useMediaUpload({
     setBusy(true);
     setUploading(true);
     setError('');
-    setProgress('Preparing upload…');
+    setProgress(video ? 'Preparing upload…' : 'Preparing photo…');
     let negotiatedId: string | undefined;
-    let uploaded = false;
+    let queued = false;
     try {
+      // Shrink oversized photos first: the server already makes 1600px
+      // variants, so sending a 12MP original wastes the owner's connection.
+      const prepared = video ? file : await optimizeImageFile(file);
+      if (!alive.current) return;
+      if (prepared !== file) setProgress('Photo optimized. Uploading…');
       // A lazily-created draft is reserved under the owner lock server-side;
       // resolving it here keeps the picker useful on an unsaved form.
       const target =
@@ -162,9 +232,9 @@ export function useMediaUpload({
         {
           targetId: target,
           purpose,
-          fileName: file.name,
-          fileType: file.type,
-          fileSize: file.size,
+          fileName: prepared.name,
+          fileType: prepared.type,
+          fileSize: prepared.size,
           kind: video ? 'video' : 'image',
         },
       );
@@ -174,34 +244,75 @@ export function useMediaUpload({
       const destination = url.pathname.startsWith('/api/v1/uploads/')
         ? url.pathname + url.search
         : url.href;
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        request.current = xhr;
-        xhr.open('PUT', destination);
-        xhr.timeout = 120_000;
-        xhr.setRequestHeader('Content-Type', file.type);
-        xhr.upload.onprogress = (e) => {
-          if (alive.current && e.lengthComputable)
-            setProgress(`Uploading ${Math.round((e.loaded / e.total) * 100)}%`);
-        };
-        xhr.onload = () =>
-          xhr.status >= 200 && xhr.status < 300
-            ? resolve()
-            : reject(new ApiError(xhr.status));
-        xhr.onerror =
-          xhr.ontimeout =
-          xhr.onabort =
-            () => reject(new Error('upload-failed'));
-        xhr.send(file);
-      });
-      uploaded = true;
+      let lastError: unknown;
+      let stored = false;
+      for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt++) {
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            request.current = xhr;
+            xhr.open('PUT', destination);
+            xhr.timeout = UPLOAD_TIMEOUT_MS;
+            xhr.setRequestHeader('Content-Type', prepared.type);
+            xhr.upload.onprogress = (e) => {
+              if (alive.current && e.lengthComputable)
+                setProgress(
+                  `Uploading ${Math.round((e.loaded / e.total) * 100)}%`,
+                );
+            };
+            xhr.onload = () =>
+              xhr.status >= 200 && xhr.status < 300
+                ? resolve()
+                : reject(new ApiError(xhr.status));
+            xhr.onerror =
+              xhr.ontimeout =
+              xhr.onabort =
+                () => reject(new Error('upload-failed'));
+            xhr.send(prepared);
+          });
+          stored = true;
+          break;
+        } catch (e) {
+          lastError = e;
+          if (!alive.current) throw e;
+          // A retried upload whose first response was lost reports the object
+          // as already present. If completion accepts it, that attempt won.
+          if (e instanceof ApiError && (e.status === 409 || e.status === 412)) {
+            try {
+              setPendingId(negotiated.mediaId);
+              await completeMedia(negotiated.mediaId);
+              queued = true;
+              stored = true;
+              break;
+            } catch (completeError) {
+              lastError = completeError;
+              if (attempt >= UPLOAD_ATTEMPTS || !transient(completeError))
+                throw completeError;
+              setProgress(
+                `Connection issue. Retrying upload (${attempt + 1} of ${UPLOAD_ATTEMPTS})…`,
+              );
+              await sleep(attempt * 800);
+              if (!alive.current) return;
+              continue;
+            }
+          }
+          if (attempt >= UPLOAD_ATTEMPTS || !transient(e)) throw e;
+          setProgress(
+            `Connection issue. Retrying upload (${attempt + 1} of ${UPLOAD_ATTEMPTS})…`,
+          );
+          await sleep(attempt * 800);
+          if (!alive.current) return;
+        }
+      }
+      if (!stored) throw lastError;
       setPendingId(negotiated.mediaId);
-      await mutate(`media/${negotiated.mediaId}/complete`);
+      if (!queued) await completeMedia(negotiated.mediaId);
+      queued = true;
       // The bytes are safe and queued; only the worker is still busy.
       if (alive.current) setUploading(false);
       await finish(negotiated.mediaId);
     } catch (e) {
-      if (!uploaded && negotiatedId)
+      if (!queued && negotiatedId)
         await mutate(`media/${negotiatedId}/abandon`).catch(() => undefined);
       if (alive.current)
         setError(

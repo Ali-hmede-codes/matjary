@@ -90,6 +90,33 @@ export async function assertMediaAttachment(
   }
 }
 
+/**
+ * Append a freshly processed product image once. The worker calls this inside
+ * its READY transaction, so a product can be published while its photo is
+ * still encoding and the photo appears without another owner action.
+ */
+export async function attachProductImage(
+  manager: EntityManager,
+  productId: string,
+  key: string,
+): Promise<boolean> {
+  const product = await manager.findOne(Product, {
+    where: { id: productId },
+    lock: { mode: 'pessimistic_write' },
+  });
+  if (!product || !key) return false;
+  const keys = product.imageKeys ?? [];
+  // The product editor's DTO ceiling. A forged or older row can never grow
+  // without bound through this background path.
+  if (keys.includes(key) || keys.length >= 20) return false;
+  await manager.update(
+    Product,
+    { id: productId },
+    { imageKeys: [...keys, key] },
+  );
+  return true;
+}
+
 // Static aliases only; reused for storage accounting and administrative owner filters.
 export const MEDIA_OWNER_JOINS = `LEFT JOIN showcases media_post ON media_post.id = a.showcase_id
   LEFT JOIN products media_product ON media_product.id = a.product_id

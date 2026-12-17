@@ -16,6 +16,7 @@ import {
   MediaProcessingOutbox,
   Showcase,
   Store,
+  attachProductImage,
 } from '@app/database';
 import {
   QueueService,
@@ -180,10 +181,22 @@ export class MediaProcessor implements OnModuleInit, BeforeApplicationShutdown {
         asset.kind === MediaKind.IMAGE
           ? await encodeImage(input, directory, options)
           : await encodeVideo(input, directory, options);
+      const productPrimaryVariant =
+        asset.purpose === 'product_image' &&
+        asset.productId &&
+        asset.kind === MediaKind.IMAGE
+          ? ([...encoded.variants]
+              .filter((variant) => variant.mimeType === 'image/webp')
+              .sort(
+                (a, b) => Math.abs(a.width - 1080) - Math.abs(b.width - 1080),
+              )[0] ?? encoded.variants[0])
+          : undefined;
+      let productPrimaryKey: string | undefined;
       for (const variant of encoded.variants) {
         const parentId = asset.showcaseId ?? asset.storeId ?? asset.productId;
         if (!parentId) throw new InvalidMediaError('Missing media parent');
         const storageKey = `media/${parentId}/${asset.id}/${path.basename(variant.file)}`;
+        if (variant === productPrimaryVariant) productPrimaryKey = storageKey;
         await this.storage.uploadFile(
           storageKey,
           variant.file,
@@ -214,6 +227,11 @@ export class MediaProcessor implements OnModuleInit, BeforeApplicationShutdown {
             'mediaCount',
             1,
           );
+        // Product photos can finish after the owner has already published the
+        // item, so attach the primary variant here instead of relying on the
+        // editor staying open.
+        if (result.affected && asset.productId && productPrimaryKey)
+          await attachProductImage(manager, asset.productId, productPrimaryKey);
         await manager.delete(MediaProcessingOutbox, { assetId: asset.id });
       });
       // A logo-derived card powers link previews. Prefer the wide JPEG variant

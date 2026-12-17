@@ -846,8 +846,9 @@ export function ContentEditor({
       });
   }
 
-  // Attach a freshly uploaded photo to its product immediately: closing the
-  // editor before pressing save must not leave the file bound to no item.
+  // The worker attaches the photo to the product as soon as it is ready, so
+  // closing the editor early is safe. While the editor is open, attach it
+  // here as well so its image order stays in step with the saved row.
   function changeMedia(next: string[]) {
     const added = next.length > keys.length;
     setKeys(next);
@@ -864,11 +865,11 @@ export function ContentEditor({
   }
 
   async function save(status: string) {
-    // A product's photo keys only exist after processing, so that flow still
-    // waits. A post attaches media by row on the server and may publish while
-    // the worker encodes it in the background.
-    if (busy || uploading || (product && processing)) return;
-    const awaitingMedia = !product && (processing || Boolean(existingPending));
+    // Bytes must be uploaded before publishing. Encoding can continue after
+    // the server accepts the post or item: product photos are attached by the
+    // worker when ready, and posts link their media rows directly.
+    if (busy || uploading) return;
+    const awaitingMedia = processing || (!product && Boolean(existingPending));
     const cleanName = name.trim();
     if (!cleanName) {
       setError(product ? 'Enter an item name.' : 'Enter a post title.');
@@ -1128,7 +1129,9 @@ export function ContentEditor({
             : status === 'out_of_stock'
               ? 'Saved. Shoppers now see this item as out of stock.'
               : awaitingMedia
-                ? 'Your post is live. Its media will appear as soon as processing finishes.'
+                ? product
+                  ? 'Your item is live. Its photos will appear as soon as processing finishes.'
+                  : 'Your post is live. Its media will appear as soon as processing finishes.'
                 : 'Your changes are live.',
       );
     } catch (e) {
@@ -1365,10 +1368,11 @@ export function ContentEditor({
               : 'Add a title, then choose photos or videos. They upload right away.'}
           </p>
         )}
-        {!product && (processing || existingPending) && (
+        {(processing || existingPending) && (
           <p className="panel-muted" role="status">
-            Media is still processing. You can publish now; it will appear
-            automatically when it is ready.
+            {product
+              ? 'Photos are still processing. You can publish now; they will appear automatically when ready.'
+              : 'Media is still processing. You can publish now; it will appear automatically when it is ready.'}
           </p>
         )}
         {existingFailed && (
@@ -2014,7 +2018,6 @@ export function ContentEditor({
             disabled={
               busy ||
               uploading ||
-              (product && processing) ||
               (!product &&
                 Boolean(record) &&
                 (media.isPending || media.isError))
