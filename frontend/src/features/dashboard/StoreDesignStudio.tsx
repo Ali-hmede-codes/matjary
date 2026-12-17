@@ -63,6 +63,7 @@ import {
   typographyChoices,
   type CatalogLayout,
   type CategoryIndexStyle,
+  type CoverShape,
   type DesignColorSet,
   type DesignRhythm,
   type PostLayout,
@@ -76,7 +77,7 @@ import {
 } from '../../lib/storefront';
 import { getJson, mutate, panelError } from '../shared/panel-api';
 import { Notice, PageTitle, useUnsaved } from '../shared/PanelUI';
-import { SettingsJump, SettingsSection } from '../shared/SettingsSections';
+import { SettingsSection } from '../shared/SettingsSections';
 import { CoverEdge } from '../../components/CoverEdge';
 import { OfferBanner } from '../../components/OfferBanner';
 import { ComboOfferLabel } from '../../components/combo-labels';
@@ -102,6 +103,26 @@ type WireBoxes = readonly (readonly [number, number, number, number])[];
 // A stable empty list keeps the query-derived memos from re-running while the
 // owner has not asked for a custom design yet.
 const EMPTY_CATEGORIES: StoreCategory[] = [];
+
+// The post layouts most shops use. The rest stay one click away so opening the
+// section for the first time does not present sixteen equal choices.
+const commonPostLayouts: readonly PostLayout[] = [
+  'grid',
+  'masonry',
+  'rail',
+  'spotlight',
+  'mosaic',
+  'list',
+];
+
+const commonCoverShapes: readonly CoverShape[] = [
+  'none',
+  'waves',
+  'curve',
+  'triangle',
+  'drops',
+  'zigzag',
+];
 
 // Small wireframes make a layout choice understandable before it is applied.
 const postWires: Record<PostLayout, WireBoxes> = {
@@ -301,6 +322,65 @@ function StudioSection({
   );
 }
 
+/** One fine-tune section: closed rows stay scannable, one opens at a time. */
+function TunePanel({
+  id,
+  step,
+  icon: Icon,
+  title,
+  hint,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  step: string;
+  icon: typeof Palette;
+  title: string;
+  hint: string;
+  summary: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className={`panel-card design-tune${open ? ' is-open' : ''}`}
+    >
+      <button
+        type="button"
+        className="design-tune-toggle"
+        aria-label={`${title}. ${hint}. Current: ${summary}`}
+        aria-expanded={open}
+        aria-controls={open ? `${id}-content` : undefined}
+        onClick={onToggle}
+      >
+        <span className="settings-section-icon" aria-hidden="true">
+          <Icon size={18} />
+        </span>
+        <span className="design-tune-copy">
+          <span className="design-tune-title">
+            <span className="settings-section-step">{step}</span>
+            {title}
+          </span>
+          <span className="design-tune-hint">{hint}</span>
+        </span>
+        <span className="design-tune-side">
+          <span className="design-tune-current">{summary}</span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </span>
+      </button>
+      {open && (
+        <div id={`${id}-content`} className="design-tune-body">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** The ratio badge beside a design's name; "No photo" is a valid design too. */
 function RatioBadge({ ratio }: { ratio: string | null }) {
   return (
@@ -433,10 +513,12 @@ function DesignStudio({ store }: { store: OwnerStore }) {
       brandColor: storePrimaryColor(store),
     }),
   );
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   // Most owners only need custom colors and a few style choices. The detailed
   // controls stay one click away instead of filling the whole page.
   const [fineTune, setFineTune] = useState(false);
+  const [openTune, setOpenTune] = useState<string | null>(null);
+  const [showAllPostLayouts, setShowAllPostLayouts] = useState(false);
+  const [showAllCoverShapes, setShowAllCoverShapes] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -526,12 +608,50 @@ function DesignStudio({ store }: { store: OwnerStore }) {
   const densities = densityChoices();
   const heroes = heroChoices();
   const coverStyles = coverShapeChoices();
-  const advancedSummary = `${
+  const liveOffer = shopOffer(design);
+  const paletteLabel = design.customColors
+    ? 'Your own colors'
+    : (palettes.find((entry) => entry.key === design.palette)?.label ??
+      'Palette');
+  const fontLabel =
+    typography.find((entry) => entry.key === design.typography)?.label ??
+    'Font';
+  const postLayoutChoices: readonly PostLayout[] = showAllPostLayouts
+    ? postLayouts
+    : commonPostLayouts.includes(design.postsLayout)
+      ? commonPostLayouts
+      : [...commonPostLayouts, design.postsLayout];
+  const postSummary = postLayoutInfo[design.postsLayout].label;
+  const sectionSummary = rhythmInfo[design.rhythm].label;
+  const saleSummary = liveOffer
+    ? `${liveOffer.percent}% off · ${
+        liveOffer.scope === 'categories' ? 'selected categories' : 'all shop'
+      }`
+    : design.offerEnabled
+      ? 'Not live'
+      : 'Off';
+  const categorySummary =
+    categoryIndexStyleInfo[design.categoryIndexStyle].label;
+  const colorSummary = `${paletteLabel} · ${fontLabel}`;
+  const finishingSummary = `${
     heroes.find((entry) => entry.key === design.hero)?.label ?? 'Classic'
-  } cover · ${rhythmSummary(design)}`;
+  } cover · ${
+    shapes.find((entry) => entry.key === design.shape)?.label ?? 'Soft'
+  } corners`;
+  const coverShapeOptions = showAllCoverShapes
+    ? coverStyles
+    : coverStyles.filter(
+        (choice) =>
+          commonCoverShapes.includes(choice.key) ||
+          choice.key === design.coverShape,
+      );
 
   const update = (patch: Partial<StoreDesign>) =>
     setDesign((current) => ({ ...current, ...patch }));
+
+  function toggleTune(id: string) {
+    setOpenTune((current) => (current === id ? null : id));
+  }
 
   function chooseBrandColor(value: string) {
     const color = normalizeHexColor(value);
@@ -745,7 +865,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
         title={fineTune ? 'Fine-tune every detail.' : 'Make your shop yours.'}
         description={
           fineTune
-            ? 'Change any color, layout or section style. The live preview updates as you go.'
+            ? 'Choose a section below and change what you need. The live preview updates as you go.'
             : 'Pick your own colors, font style and corners. The live preview shows every change; press Save when it looks right.'
         }
         action={
@@ -935,64 +1055,49 @@ function DesignStudio({ store }: { store: OwnerStore }) {
           )}
           {fineTune && (
             <>
-              <SettingsJump
-                label="Jump to a design step"
-                items={[
-                  {
-                    id: 'design-posts',
-                    label: 'Post layout',
-                    icon: LayoutGrid,
-                  },
-                  { id: 'design-sections', label: 'Sections', icon: Layers },
-                  { id: 'design-offer', label: 'Sale', icon: BadgePercent },
-                  {
-                    id: 'design-categories',
-                    label: 'Category cards',
-                    icon: ImageIcon,
-                  },
-                  { id: 'design-style', label: 'Colors & type', icon: Type },
-                  {
-                    id: 'design-advanced',
-                    label: 'Advanced',
-                    icon: SlidersHorizontal,
-                  },
-                ]}
-              />
-              <StudioSection
+              <TunePanel
                 id="design-posts"
                 step="01"
                 icon={LayoutGrid}
                 title="Post layout"
-                hint={`${postLayouts.length} arrangements. Pick the one that fits your shop.`}
+                hint="Choose how photos in your posts are arranged."
+                summary={postSummary}
+                open={openTune === 'design-posts'}
+                onToggle={() => toggleTune('design-posts')}
               >
                 <LayoutPicker
                   label="Posts"
-                  hint="Tap a layout to use it."
-                  layouts={postLayouts}
+                  hint="Tap a layout to preview it."
+                  layouts={postLayoutChoices}
                   info={postLayoutInfo}
                   wires={postWires}
                   value={design.postsLayout}
                   onChange={(postsLayout) => update({ postsLayout })}
                 />
-                <p className="design-fineprint panel-muted">
-                  <ImageIcon size={13} aria-hidden="true" />
-                  <span>
-                    The badge beside each name is the picture shape it crops to.
-                    Upload photos at that shape (1080 px on the long side is
-                    plenty); a layout with two badges reuses the same photo in
-                    more than one frame.
-                  </span>
-                </p>
-              </StudioSection>
+                <div className="design-layout-more">
+                  <button
+                    type="button"
+                    className="design-show-all"
+                    onClick={() => setShowAllPostLayouts((current) => !current)}
+                  >
+                    {showAllPostLayouts
+                      ? 'Show fewer layouts'
+                      : `Show all ${postLayouts.length} layouts`}
+                  </button>
+                </div>
+              </TunePanel>
 
-              <StudioSection
+              <TunePanel
                 id="design-sections"
                 step="02"
                 icon={Layers}
                 title={
                   preview.restaurant ? 'Menu sections' : 'Product sections'
                 }
-                hint="Use one layout everywhere, repeat two or three, or give each section its own."
+                hint="Choose how items are shown in your sections."
+                summary={sectionSummary}
+                open={openTune === 'design-sections'}
+                onToggle={() => toggleTune('design-sections')}
               >
                 <div
                   className="design-pattern-options"
@@ -1205,30 +1310,17 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     </div>
                   </div>
                 )}
+              </TunePanel>
 
-                <p className="design-slot-legend">
-                  {catalogLayoutGroups.map((group) => (
-                    <span key={group}>
-                      <strong>{catalogLayoutGroupInfo[group].label}</strong>{' '}
-                      {catalogLayoutGroupInfo[group].hint}
-                    </span>
-                  ))}
-                </p>
-                <p className="design-fineprint panel-muted">
-                  <Wand2 size={13} aria-hidden="true" />
-                  <span>
-                    {rhythmSummary(design)} · the badge on each layout is the
-                    photo shape that section crops to.
-                  </span>
-                </p>
-              </StudioSection>
-
-              <StudioSection
+              <TunePanel
                 id="design-offer"
                 step="03"
                 icon={BadgePercent}
-                title="Shop sale"
-                hint="A percentage off the whole shop or selected categories. Shoppers see a coupon plus a Combo Offer sticker on every discounted category."
+                title="Sale"
+                hint="Optional. Give shoppers a percentage off."
+                summary={saleSummary}
+                open={openTune === 'design-offer'}
+                onToggle={() => toggleTune('design-offer')}
               >
                 <div className="design-offer">
                   <label className="panel-toggle">
@@ -1394,34 +1486,6 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                             </button>
                           ))}
                         </div>
-                        <label className="design-offer-field design-offer-wide">
-                          <span>
-                            Coupon title <small>optional</small>
-                          </span>
-                          <input
-                            type="text"
-                            maxLength={shopOfferTitleLimit}
-                            value={design.offerTitle}
-                            placeholder={headlinePlaceholder}
-                            onChange={(event) =>
-                              update({ offerTitle: event.target.value })
-                            }
-                          />
-                        </label>
-                        <label className="design-offer-field design-offer-wide">
-                          <span>
-                            Small note <small>optional</small>
-                          </span>
-                          <input
-                            type="text"
-                            maxLength={shopOfferNoteLimit}
-                            value={design.offerNote}
-                            placeholder={notePlaceholder}
-                            onChange={(event) =>
-                              update({ offerNote: event.target.value })
-                            }
-                          />
-                        </label>
                         <label className="design-offer-field">
                           <span>
                             Ends <small>optional</small>
@@ -1436,112 +1500,154 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                           />
                         </label>
                         <p className="design-offer-date-hint panel-muted">
-                          Leave the date empty to keep the sale running.
-                          Otherwise the coupon and the cart discount stop after
-                          that day.
+                          Leave empty to keep the sale running.
                         </p>
                       </div>
-                      <fieldset className="design-offer-designs">
-                        <legend>Coupon design</legend>
-                        <div className="design-offer-design-options">
-                          {offerDesigns.map((option) => (
-                            <label
-                              key={option}
-                              className={`design-offer-design-option ${
-                                design.offerDesign === option
-                                  ? 'is-selected'
-                                  : ''
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name="offer-design"
-                                checked={design.offerDesign === option}
-                                onChange={() => update({ offerDesign: option })}
+                      <details className="design-more">
+                        <summary>More sale options</summary>
+                        <div className="design-more-body">
+                          <label className="design-offer-field">
+                            <span>
+                              Coupon title <small>optional</small>
+                            </span>
+                            <input
+                              type="text"
+                              maxLength={shopOfferTitleLimit}
+                              value={design.offerTitle}
+                              placeholder={headlinePlaceholder}
+                              onChange={(event) =>
+                                update({ offerTitle: event.target.value })
+                              }
+                            />
+                          </label>
+                          <label className="design-offer-field">
+                            <span>
+                              Small note <small>optional</small>
+                            </span>
+                            <input
+                              type="text"
+                              maxLength={shopOfferNoteLimit}
+                              value={design.offerNote}
+                              placeholder={notePlaceholder}
+                              onChange={(event) =>
+                                update({ offerNote: event.target.value })
+                              }
+                            />
+                          </label>
+                          <fieldset className="design-offer-designs">
+                            <legend>Coupon design</legend>
+                            <div className="design-offer-design-options">
+                              {offerDesigns.map((option) => (
+                                <label
+                                  key={option}
+                                  className={`design-offer-design-option ${
+                                    design.offerDesign === option
+                                      ? 'is-selected'
+                                      : ''
+                                  }`}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="offer-design"
+                                    checked={design.offerDesign === option}
+                                    onChange={() =>
+                                      update({ offerDesign: option })
+                                    }
+                                  />
+                                  <span>
+                                    <strong>
+                                      {offerDesignInfo[option].label}
+                                    </strong>
+                                    <small>
+                                      {offerDesignInfo[option].hint}
+                                    </small>
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+                          <div
+                            className="design-offer-preview"
+                            style={preview.theme as CSSProperties}
+                          >
+                            <p className="panel-eyebrow">SALE COUPON PREVIEW</p>
+                            {design.offerScope === 'categories' &&
+                            design.offerCategoryIds.length === 0 ? (
+                              <p className="panel-muted">
+                                Choose at least one category to preview the
+                                coupon.
+                              </p>
+                            ) : !shopOffer(design) ? (
+                              <p className="panel-muted">
+                                This sale has ended. Choose a later end date or
+                                clear it to preview the coupon.
+                              </p>
+                            ) : (
+                              <OfferBanner
+                                key={design.offerDesign}
+                                design={design}
+                                restaurant={preview.restaurant}
+                                cartEnabled={cartEnabled}
+                                shopName={store.name}
+                                shopSlug={store.slug}
+                                logoKey={store.logoKey}
                               />
-                              <span>
-                                <strong>{offerDesignInfo[option].label}</strong>
-                                <small>{offerDesignInfo[option].hint}</small>
-                              </span>
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
-                      <div
-                        className="design-offer-preview"
-                        style={preview.theme as CSSProperties}
-                      >
-                        <p className="panel-eyebrow">SALE COUPON PREVIEW</p>
-                        {design.offerScope === 'categories' &&
-                        design.offerCategoryIds.length === 0 ? (
-                          <p className="panel-muted">
-                            Choose at least one category to preview the coupon.
-                          </p>
-                        ) : !shopOffer(design) ? (
-                          <p className="panel-muted">
-                            This sale has ended. Choose a later end date or
-                            clear it to preview the coupon.
-                          </p>
-                        ) : (
-                          <OfferBanner
-                            key={design.offerDesign}
-                            design={design}
-                            restaurant={preview.restaurant}
-                            cartEnabled={cartEnabled}
-                            shopName={store.name}
-                            shopSlug={store.slug}
-                            logoKey={store.logoKey}
-                          />
-                        )}
-                      </div>
-                      {shopOffer(design) && (
-                        <div
-                          className="design-offer-labels"
-                          style={preview.theme as CSSProperties}
-                        >
-                          <p className="panel-eyebrow">CATEGORY STICKERS</p>
-                          <div className="design-offer-label-row">
-                            {comboLabelVariants.map((variant) => (
-                              <ComboOfferLabel
-                                key={variant}
-                                variant={variant}
-                                percent={design.offerPercent}
-                              />
-                            ))}
+                            )}
                           </div>
-                          <p className="panel-muted">
-                            Discounted categories wear one of these six Combo
-                            Offer labels. They follow the category order, take
-                            their colors from your shop brand and palette, and
-                            share the same sale percentage as the coupon.
+                          {shopOffer(design) && (
+                            <div
+                              className="design-offer-labels"
+                              style={preview.theme as CSSProperties}
+                            >
+                              <p className="panel-eyebrow">CATEGORY STICKERS</p>
+                              <div className="design-offer-label-row">
+                                {comboLabelVariants.map((variant) => (
+                                  <ComboOfferLabel
+                                    key={variant}
+                                    variant={variant}
+                                    percent={design.offerPercent}
+                                  />
+                                ))}
+                              </div>
+                              <p className="panel-muted">
+                                Discounted categories wear one of these six
+                                Combo Offer labels. They follow the category
+                                order, take their colors from your shop brand
+                                and palette, and share the same sale percentage
+                                as the coupon.
+                              </p>
+                            </div>
+                          )}
+                          <p className="design-fineprint panel-muted">
+                            <BadgePercent size={13} aria-hidden="true" />
+                            <span>
+                              {cartEnabled
+                                ? design.offerScope === 'categories'
+                                  ? 'The coupon appears on shop pages. Only items in the selected categories are discounted in the cart and the WhatsApp order; other items keep their price.'
+                                  : 'The coupon appears on shop pages, and the percentage is deducted from every cart line and the WhatsApp order total.'
+                                : 'Your cart is turned off, so the coupon asks shoppers to mention the sale when they order. Turn the cart on to deduct it automatically.'}
+                            </span>
                           </p>
                         </div>
-                      )}
-                      <p className="design-fineprint panel-muted">
-                        <BadgePercent size={13} aria-hidden="true" />
-                        <span>
-                          {cartEnabled
-                            ? design.offerScope === 'categories'
-                              ? 'The coupon appears on shop pages. Only items in the selected categories are discounted in the cart and the WhatsApp order; other items keep their price.'
-                              : 'The coupon appears on shop pages, and the percentage is deducted from every cart line and the WhatsApp order total.'
-                            : 'Your cart is turned off, so the coupon asks shoppers to mention the sale when they order. Turn the cart on to deduct it automatically.'}
-                        </span>
-                      </p>
+                      </details>
                     </>
                   )}
                 </div>
-              </StudioSection>
+              </TunePanel>
 
-              <StudioSection
+              <TunePanel
                 id="design-categories"
                 step="04"
                 icon={ImageIcon}
                 title="Category cards"
-                hint="Give every section a picture and choose how the directory looks."
+                hint="The cards shoppers use to open a category."
+                summary={categorySummary}
+                open={openTune === 'design-categories'}
+                onToggle={() => toggleTune('design-categories')}
               >
                 <LayoutPicker
-                  label="Category cards"
-                  hint="The first stop on your shop page."
+                  label="Card style"
+                  hint="Choose how categories look at the top of your shop."
                   layouts={categoryIndexStyles}
                   info={categoryIndexStyleInfo}
                   wires={categoryWires}
@@ -1550,59 +1656,63 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     update({ categoryIndexStyle })
                   }
                 />
-                <div className="design-toggles design-category-options">
-                  <label className="panel-toggle">
-                    <input
-                      type="checkbox"
-                      checked={design.showCategoryImages}
-                      onChange={(event) =>
-                        update({ showCategoryImages: event.target.checked })
-                      }
-                    />
-                    Show category pictures
-                  </label>
-                  <label className="panel-toggle">
-                    <input
-                      type="checkbox"
-                      checked={design.showCategoryAction}
-                      onChange={(event) =>
-                        update({ showCategoryAction: event.target.checked })
-                      }
-                    />
-                    Show the “Learn more” link
-                  </label>
-                  <label className="panel-toggle">
-                    <input
-                      type="checkbox"
-                      checked={design.splitCategoryTitle}
-                      onChange={(event) =>
-                        update({ splitCategoryTitle: event.target.checked })
-                      }
-                    />
-                    Split the name into two tones
-                  </label>
-                </div>
-                <p className="design-fineprint panel-muted">
-                  <ImageIcon size={13} aria-hidden="true" />
-                  <span>
-                    The badge beside each card style is the picture shape it
-                    crops to. Upload each category picture in{' '}
-                    <Link to="/dashboard/products">
-                      Products / menu → Manage categories
-                    </Link>
-                    {'. '}PNG files with a transparent background sit on the
-                    card color. Phones crop the same picture a little taller, so
-                    keep the subject centred.
-                  </span>
-                </p>
-              </StudioSection>
+                <label className="panel-toggle">
+                  <input
+                    type="checkbox"
+                    checked={design.showCategoryImages}
+                    onChange={(event) =>
+                      update({ showCategoryImages: event.target.checked })
+                    }
+                  />
+                  Show category pictures
+                </label>
+                <details className="design-more">
+                  <summary>More card options</summary>
+                  <div className="design-more-body">
+                    <div className="design-toggles">
+                      <label className="panel-toggle">
+                        <input
+                          type="checkbox"
+                          checked={design.showCategoryAction}
+                          onChange={(event) =>
+                            update({ showCategoryAction: event.target.checked })
+                          }
+                        />
+                        Show the “Learn more” link
+                      </label>
+                      <label className="panel-toggle">
+                        <input
+                          type="checkbox"
+                          checked={design.splitCategoryTitle}
+                          onChange={(event) =>
+                            update({
+                              splitCategoryTitle: event.target.checked,
+                            })
+                          }
+                        />
+                        Split the name into two tones
+                      </label>
+                    </div>
+                    <p className="design-fineprint panel-muted">
+                      <ImageIcon size={13} aria-hidden="true" />
+                      <span>
+                        Add category pictures in{' '}
+                        <Link to="/dashboard/products">Manage categories</Link>.
+                      </span>
+                    </p>
+                  </div>
+                </details>
+              </TunePanel>
 
-              <StudioSection
+              <TunePanel
                 id="design-style"
                 step="05"
                 icon={Type}
-                title="Colors & type"
-                hint="Pick a palette and a typeface."
+                title="Colors & fonts"
+                hint="Use a ready palette or your own colors, and pick a font."
+                summary={colorSummary}
+                open={openTune === 'design-style'}
+                onToggle={() => toggleTune('design-style')}
               >
                 <div className="design-quick-grid">
                   <div className="design-control">
@@ -1648,7 +1758,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     </div>
                   </div>
                   <div className="design-control">
-                    <strong>Type</strong>
+                    <strong>Font</strong>
                     <div className="design-typefaces">
                       {typography.map((choice) => (
                         <button
@@ -1672,28 +1782,22 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     <Link to="/dashboard/store">Store editor</Link>.
                   </span>
                 </p>
-              </StudioSection>
+              </TunePanel>
 
-              <details
+              <TunePanel
                 id="design-advanced"
-                className="panel-card design-advanced"
-                open={advancedOpen}
-                onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+                step="06"
+                icon={SlidersHorizontal}
+                title="Finishing touches"
+                hint="Cover, corners, spacing and product details."
+                summary={finishingSummary}
+                open={openTune === 'design-advanced'}
+                onToggle={() => toggleTune('design-advanced')}
               >
-                <summary>
-                  <span className="design-advanced-title">
-                    <SlidersHorizontal size={16} aria-hidden="true" />
-                    <span>
-                      <strong>Advanced</strong>
-                      <small>{advancedSummary}</small>
-                    </span>
-                  </span>
-                  <ChevronDown size={18} aria-hidden="true" />
-                </summary>
                 <div className="design-advanced-body">
                   <div className="design-advanced-block">
                     <h3>
-                      <ImageIcon size={13} aria-hidden="true" /> Cover layout
+                      <ImageIcon size={13} aria-hidden="true" /> Header layout
                     </h3>
                     <div className="design-heroes">
                       {heroes.map((choice) => (
@@ -1717,14 +1821,14 @@ function DesignStudio({ store }: { store: OwnerStore }) {
 
                   <div className="design-advanced-block">
                     <h3>
-                      <Wand2 size={13} aria-hidden="true" /> Cover style
+                      <Wand2 size={13} aria-hidden="true" /> Cover edge
                     </h3>
                     <div
                       className="design-cover-shapes"
                       role="group"
-                      aria-label="Cover style"
+                      aria-label="Cover edge"
                     >
-                      {coverStyles.map((choice) => (
+                      {coverShapeOptions.map((choice) => (
                         <button
                           key={choice.key}
                           type="button"
@@ -1743,6 +1847,19 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                           <strong>{choice.label}</strong>
                         </button>
                       ))}
+                    </div>
+                    <div className="design-layout-more">
+                      <button
+                        type="button"
+                        className="design-show-all"
+                        onClick={() =>
+                          setShowAllCoverShapes((current) => !current)
+                        }
+                      >
+                        {showAllCoverShapes
+                          ? 'Show fewer cover edges'
+                          : `Show all ${coverStyles.length} cover edges`}
+                      </button>
                     </div>
                   </div>
 
@@ -1820,7 +1937,7 @@ function DesignStudio({ store }: { store: OwnerStore }) {
                     </div>
                   </div>
                 </div>
-              </details>
+              </TunePanel>
             </>
           )}
 

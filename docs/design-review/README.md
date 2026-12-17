@@ -32,6 +32,8 @@ after all of the controls and the sidebar save bar overlapped the preview.
 
 ## What changed
 
+### Simple mode
+
 The Shop design page now opens in **Simple** mode, built around the owner's
 own colors:
 
@@ -41,17 +43,12 @@ own colors:
   13 choices in the simple card.
 - The live preview updates as each color, font or corner is picked. Save and
   Undo sit in the same panel as before.
-- **Fine-tune** still holds every original control: post layouts, section
-  layouts, sale, category cards, palettes, cover styles, spacing and product
-  details. Nothing was removed. Choosing a palette there replaces the custom
-  colors, and the palette list makes that clear.
 - Custom colors are saved in the design settings as six-digit hex values and
   drive the real storefront tokens (background, text and accent) as well as the
   sale-label colors. The main color updates the shop's own primary color.
 - Removing the custom design stays in Fine-tune. It clears the design but keeps
   a saved main color. On narrow screens the duplicate sticky save bar was
   removed; the fixed Save / Undo / Preview bar appears while there are changes.
-- Copy now explains the simple page and points to Fine-tune for the rest.
 
 Measured on the same store and viewport:
 
@@ -62,19 +59,55 @@ Measured on the same store and viewport:
 | Mobile page height | 4,173 px | 1,878 px |
 | Helper text in the studio | ~3,600 chars | ~900 chars |
 
-The Fine-tune view still has all **98** controls, so advanced users keep every
-option. The main page no longer shows ready-made looks or asks the owner to
-pick a preset.
-
 | After: custom colors on desktop | After: the simple card |
 | --- | --- |
 | ![After: Simple mode](after-desktop-simple.png) | ![After: simple controls](after-simple-card.png) |
 
-| After: Fine-tune on desktop | After: custom-color note in Fine-tune |
-| --- | --- |
-| ![After: Fine-tune mode](after-desktop-finetune.png) | ![After: palette note](after-finetune-style.png) |
-
 ![After: Simple on mobile](after-mobile-simple.png)
+
+### Fine-tune
+
+Fine-tune used to open every detailed control at once: **98 visible controls
+and 2,493 px** of page. It is now a six-row menu with plain descriptions and
+the current value on each row. Opening a row shows only that row's controls and
+closes the previous one. The jump strip is gone.
+
+- **Post layout** shows six common layouts first and puts the other ten behind
+  "Show all 16 layouts".
+- **Finishing touches** shows six common cover edges first and puts the other
+  eleven behind "Show all 17 cover edges". "Cover layout" became "Header
+  layout", and "Cover style" became "Cover edge".
+- **Sale** shows the essentials first: on/off, what it applies to, discount and
+  end date. Coupon title, note, design, coupon preview, category stickers and
+  the cart explanation are under "More sale options". When enabled, the section
+  is 443 px instead of 1,147 px.
+- **Category cards** shows card style and "Show category pictures". The
+  "Learn more" link toggle, the two-tone name toggle and the picture link are
+  under "More card options".
+- **Colors & fonts** keeps the ready palettes and fonts, and explains when a
+  palette will replace custom colors.
+- Labels were simplified: "Shop sale" became "Sale", "Colors & type" became
+  "Colors & fonts", and "Advanced" became "Finishing touches".
+
+Nothing was removed: every original control is still available, either by
+opening its section or by using the "Show all" control.
+
+| Fine-tune | Before this pass | Now |
+| --- | ---: | ---: |
+| Visible controls when it opens | 98 | 21 |
+| Desktop page height | 2,493 px | 1,085 px |
+| Mobile page height (all rows closed) | — | 1,709 px |
+| Sale section when enabled | 1,147 px | 443 px |
+
+| After: Fine-tune menu | After: Post layout |
+| --- | --- |
+| ![After: Fine-tune menu](after-finetune-menu.png) | ![After: post layouts](after-finetune-posts.png) |
+
+| After: Sale | After: Finishing touches |
+| --- | --- |
+| ![After: sale](after-finetune-sale.png) | ![After: finishing touches](after-finetune-finishing.png) |
+
+![After: Fine-tune on mobile](after-finetune-mobile.png)
 
 ## Verified flows
 
@@ -85,6 +118,12 @@ Changing only a page color did not rewrite the shop's main color. A shop that
 still uses the classic look showed the classic notice, saved its first custom
 color correctly, and removing the custom design returned to the classic look
 without clearing the saved main color.
+
+In Fine-tune, opening each row closed the previous one. The Posts row showed six
+layouts until "Show all 16 layouts" was used, and Finishing touches showed six
+cover edges until "Show all 17 cover edges" was used. Enabling a sale kept the
+advanced fields hidden until "More sale options" was opened, and the preview
+and sticker samples still rendered inside it.
 
 Frontend: 127 unit tests pass, typecheck passes, formatting passes, production
 build passes.
@@ -102,8 +141,8 @@ is needed because the design is already a JSON column.
 2. **Add a hex input beside each picker.** The native color picker already
    allows exact colors, but an editable text field would make copying a brand
    hex code easier.
-3. **Thin out Fine-tune.** 16 post layouts and 24 section layouts are still a
-   lot even behind a tab. Show the common choices for the shop type first and
-   put the rest under "More layouts".
-4. **Give the sale its own smaller flow.** Its form is still 1,147 px when
-   opened and mixes campaign settings with design settings.
+3. **Simplify the remaining fine-tune controls.** The per-section custom layout
+   list and the 24-option section layout selects are still detailed once opened.
+4. **Separate the sale from visual design.** Its advanced options are now tucked
+   away, but a dedicated Sale screen would keep campaign work out of the design
+   page entirely.

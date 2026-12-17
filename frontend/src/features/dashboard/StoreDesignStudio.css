@@ -607,58 +607,91 @@
   display: none;
 }
 
-/* ---------- Advanced (collapsed by default) ---------- */
-.design-advanced {
+/* ---------- Fine-tune rows ---------- */
+.panel-card.design-tune {
   padding: 0;
   overflow: hidden;
+  scroll-margin-top: 106px;
 }
-.design-advanced summary {
+.panel-app .design-tune button.design-tune-toggle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
+  width: 100%;
+  min-height: 0;
   padding: 14px 18px;
-  cursor: pointer;
-  list-style: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--panel-ink);
+  text-align: start;
 }
-.design-advanced summary::-webkit-details-marker {
-  display: none;
+.panel-app .design-tune button.design-tune-toggle:hover {
+  border-color: transparent;
+  background: #f8faf7;
 }
-.design-advanced summary > span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.design-advanced-title > svg {
-  flex-shrink: 0;
-  color: #4a6555;
-}
-.design-advanced-title > span {
+.design-tune-copy {
   display: grid;
+  flex: 1;
   gap: 2px;
   min-width: 0;
+  text-align: start;
 }
-.design-advanced summary strong {
-  font-size: 14px;
+.design-tune-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
 }
-.design-advanced summary small {
+.design-tune-hint {
   color: var(--panel-muted);
   font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
 }
-.design-advanced summary > svg {
-  flex-shrink: 0;
+.design-tune-side {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 10px;
+  min-width: 0;
+  margin-inline-start: auto;
   color: var(--panel-muted);
+}
+.design-tune-current {
+  max-width: 230px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.design-tune-side > svg {
+  flex-shrink: 0;
   transition: transform 0.18s ease;
 }
-.design-advanced[open] summary > svg {
+.design-tune.is-open .design-tune-side > svg {
   transform: rotate(180deg);
+}
+.design-tune-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--panel-line);
+}
+.design-tune-body > .design-advanced-body {
+  padding: 0;
+  border-top: 0;
 }
 .design-advanced-body {
   display: grid;
   gap: 18px;
-  padding: 4px 18px 18px;
-  border-top: 1px solid var(--panel-line);
 }
 .design-advanced-block {
   display: grid;
@@ -677,6 +710,69 @@
 }
 .design-advanced-block h3 svg {
   color: #4a6555;
+}
+.design-layout-more {
+  display: flex;
+  justify-content: flex-start;
+}
+.panel-app .design-layout-more button.design-show-all {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--panel-green);
+  font-size: 11.5px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.panel-app .design-layout-more button.design-show-all:hover {
+  border-color: transparent;
+  background: none;
+  color: #193f32;
+}
+.design-more {
+  min-width: 0;
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+  background: #fbfcfa;
+}
+.design-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 12px;
+  color: var(--panel-ink);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.design-more summary::-webkit-details-marker {
+  display: none;
+}
+.design-more summary::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.55;
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+}
+.design-more[open] summary::after {
+  transform: rotate(-135deg);
+}
+.design-more-body {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--panel-line);
 }
 
 /* ---------- Toggles ---------- */
@@ -1457,11 +1553,14 @@
   .design-offer-presets {
     padding-top: 0;
   }
-  .design-advanced-body {
-    padding: 4px 14px 14px;
-  }
-  .design-advanced summary {
+  .panel-app .design-tune button.design-tune-toggle {
     padding: 12px 14px;
+  }
+  .design-tune-current {
+    display: none;
+  }
+  .design-tune-body {
+    padding: 14px;
   }
   .design-head-actions {
     width: 100%;
